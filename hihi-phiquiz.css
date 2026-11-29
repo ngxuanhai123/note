@@ -1736,3 +1736,47 @@ select option {
     display: flex !important;
   }
 }
+
+/* --- 9. UNIFIED SITE FOOTER & HEARTBEAT ANIMATION --- */
+.hihi-site-footer {
+  margin: 40px auto 16px;
+  padding: 18px 24px;
+  width: min(calc(100% - 24px), 1080px);
+  box-sizing: border-box;
+  border: 2.5px solid var(--color-ink, #1e293b);
+  background: var(--color-surface, #ffffff);
+  border-radius: var(--radius-3xl, 24px);
+  box-shadow: var(--shadow-hard, 4px 4px 0 #1e293b);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 0.875rem;
+  color: var(--color-ink, #1e293b);
+  text-align: center;
+}
+.hihi-heart-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  color: #f43f5e;
+  vertical-align: middle;
+  transform-origin: center;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hihi-heart-icon {
+    animation: hihiHeartPulse 1.35s ease-in-out infinite;
+    will-change: transform;
+  }
+}
+@keyframes hihiHeartPulse {
+  0%, 100% { transform: scale(1); }
+  14% { transform: scale(1.3); }
+  28% { transform: scale(1); }
+  42% { transform: scale(1.22); }
+  70% { transform: scale(1); }
+}
