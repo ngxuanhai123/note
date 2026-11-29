@@ -113,6 +113,26 @@
 
         .loader { border: 4px solid #f3f3f3; border-top: 4px solid var(--theme-color); border-radius: 50%; width: 30px; height: 30px; animation: spin 1s linear infinite; }
         @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* Form validation after interaction (:user-invalid + fallback) */
+        .visually-hidden:where(:not(:focus-within, :active)) {
+            position: absolute !important;
+            clip-path: inset(50%) !important;
+            overflow: hidden !important;
+            width: 1px !important;
+            height: 1px !important;
+            margin: -1px !important;
+            padding: 0 !important;
+            border: 0 !important;
+            white-space: nowrap !important;
+        }
+        :is(.cloud-url-input:user-invalid, .cloud-url-input.user-invalid-fallback) {
+            border-color: #ef4444 !important;
+            background-color: rgba(239, 68, 68, 0.06);
+        }
+        :is(.cloud-url-input:user-valid, .cloud-url-input.user-valid-fallback) {
+            border-color: #10b981 !important;
+        }
         /* Thêm vào trong thẻ <style> */
 @keyframes heartBeat {
     0% { transform: scale(1); }
@@ -1481,22 +1501,22 @@ body {
                             </div>
                         </template>
 
-                        <!-- Card Banner: Document / Audio / Video / Archive / File -->
+                        <!-- Card Banner: Document / Cloud Drive / Audio / Video / Archive / File -->
                         <template x-if="!isImageNote(note) && (note.fileUrl || note.fileName)">
                             <div class="px-5 py-3.5 bg-slate-50 dark:bg-slate-800/70 border-b border-slate-100 dark:border-slate-800 flex items-center gap-3">
-                                <div class="w-10 h-10 rounded-xl flex items-center justify-center font-black text-xs shrink-0 shadow-sm"
-                                     :class="getFileBadge(note.fileType, note.fileName).bg">
-                                    <span x-text="getFileExtension(note.fileName) || 'FILE'"></span>
+                                <div class="px-2 h-10 min-w-[2.5rem] rounded-xl flex items-center justify-center font-black text-[10px] shrink-0 shadow-sm"
+                                     :class="getFileBadge(note.fileType, note.fileName, note.fileUrl).bg">
+                                    <span x-text="getCloudCardBadge(note)"></span>
                                 </div>
                                 <div class="min-w-0 flex-1">
-                                    <div class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate" x-text="note.fileName || 'Tệp đính kèm'"></div>
-                                    <div class="text-[10px] text-slate-400 flex items-center gap-2 mt-0.5">
-                                        <span x-text="formatFileSize(note.fileSize)"></span>
-                                        <span class="inline-flex items-center gap-0.5 text-primary-600 dark:text-primary-400 font-bold uppercase" x-text="detectFileCategory(note.fileType, note.fileName)"></span>
+                                    <div class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate" x-text="note.fileName || getAttachmentPreviewInfo(note).defaultName || 'Tệp đính kèm'"></div>
+                                    <div class="text-[10px] text-slate-400 flex items-center gap-2 mt-0.5 truncate">
+                                        <span x-text="note.fileSize ? formatFileSize(note.fileSize) : (getAttachmentPreviewInfo(note).isCloud ? 'Link Cloud • 0 KB server' : '')"></span>
+                                        <span class="inline-flex items-center gap-0.5 text-primary-600 dark:text-primary-400 font-bold uppercase" x-text="getAttachmentPreviewInfo(note).provider !== 'file' ? getAttachmentPreviewInfo(note).label : detectFileCategory(note.fileType, note.fileName)"></span>
                                     </div>
                                 </div>
                                 <span class="p-1.5 rounded-lg bg-white dark:bg-slate-700 text-slate-400 group-hover:text-primary-600 shadow-sm">
-                                    <i data-lucide="paperclip" class="w-4 h-4"></i>
+                                    <i :data-lucide="getAttachmentPreviewInfo(note).isCloud ? 'link' : 'paperclip'" class="w-4 h-4"></i>
                                 </span>
                             </div>
                         </template>
@@ -1682,40 +1702,77 @@ body {
                             </div>
                         </template>
 
-                        <!-- Reader: Document / PDF / Sheet / Slide / Archive / Generic File -->
+                        <!-- Reader: Document / Cloud Drive / PDF / Sheet / Slide / Archive / Generic File -->
                         <template x-if="!isImageNote(selectedNote) && !isAudioNote(selectedNote) && !isVideoNote(selectedNote) && (selectedNote.fileUrl || selectedNote.fileName)">
-                            <div class="max-w-4xl mx-auto px-6 sm:px-16 mt-6">
+                            <div class="max-w-4xl mx-auto px-6 sm:px-16 mt-6" x-data="{ previewInfo: null }" x-effect="previewInfo = getAttachmentPreviewInfo(selectedNote)">
                                 <div class="p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm">
                                     <div class="flex items-center gap-4 min-w-0">
-                                        <div class="w-12 h-12 rounded-2xl flex items-center justify-center font-black text-sm shrink-0 shadow-md"
-                                             :class="getFileBadge(selectedNote.fileType, selectedNote.fileName).bg">
-                                            <span x-text="getFileExtension(selectedNote.fileName) || 'FILE'"></span>
+                                        <div class="px-2.5 h-12 min-w-[3rem] rounded-2xl flex items-center justify-center font-black text-xs shrink-0 shadow-md"
+                                             :class="getFileBadge(selectedNote.fileType, selectedNote.fileName, selectedNote.fileUrl).bg">
+                                            <span x-text="getCloudCardBadge(selectedNote)"></span>
                                         </div>
                                         <div class="min-w-0">
-                                            <div class="text-sm font-black text-slate-800 dark:text-slate-100 truncate" x-text="selectedNote.fileName || 'Tài liệu đính kèm'"></div>
-                                            <div class="text-xs text-slate-400 flex items-center gap-2 mt-1">
-                                                <span x-text="formatFileSize(selectedNote.fileSize)"></span>
+                                            <div class="text-sm font-black text-slate-800 dark:text-slate-100 truncate" x-text="selectedNote.fileName || (previewInfo && previewInfo.defaultName) || 'Tài liệu đính kèm'"></div>
+                                            <div class="text-xs text-slate-400 flex flex-wrap items-center gap-2 mt-1">
+                                                <span x-text="selectedNote.fileSize ? formatFileSize(selectedNote.fileSize) : (previewInfo && previewInfo.isCloud ? 'Lưu qua link Cloud (0 KB server)' : 'Tài liệu liên kết')"></span>
                                                 <span>•</span>
-                                                <span class="uppercase font-bold text-primary-600 dark:text-primary-400" x-text="detectFileCategory(selectedNote.fileType, selectedNote.fileName)"></span>
+                                                <span class="uppercase font-bold text-primary-600 dark:text-primary-400" x-text="(previewInfo && previewInfo.provider !== 'file') ? previewInfo.label : detectFileCategory(selectedNote.fileType, selectedNote.fileName)"></span>
                                             </div>
                                         </div>
                                     </div>
-                                    <div class="flex items-center gap-2 w-full sm:w-auto">
-                                        <button @click="downloadFile(selectedNote.fileUrl, selectedNote.fileName)"
-                                                class="flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-4 py-2.5 bg-primary-600 hover:bg-primary-700 text-white rounded-xl text-xs font-black shadow-sm transition-all">
-                                            <i data-lucide="download" class="w-4 h-4"></i> Tải về máy
-                                        </button>
-                                        <a :href="sanitizeSafeUrl(selectedNote.fileUrl) || '#'" target="_blank" rel="noopener noreferrer"
+                                    <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                                        <template x-if="previewInfo && previewInfo.canEmbed">
+                                            <button type="button" @click="showReaderPreview = !showReaderPreview"
+                                                    class="flex items-center justify-center gap-1.5 px-3.5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-black shadow-sm transition-all">
+                                                <i :data-lucide="showReaderPreview ? 'eye-off' : 'eye'" class="w-4 h-4"></i>
+                                                <span x-text="showReaderPreview ? 'Ẩn xem trước' : 'Xem trước'"></span>
+                                            </button>
+                                        </template>
+                                        <template x-if="previewInfo && previewInfo.downloadUrl">
+                                            <button type="button" @click="downloadFile(previewInfo.downloadUrl, selectedNote.fileName)"
+                                                    class="flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-4 py-2.5 bg-primary-600 hover:bg-primary-700 text-white rounded-xl text-xs font-black shadow-sm transition-all">
+                                                <i data-lucide="download" class="w-4 h-4"></i> Tải về
+                                            </button>
+                                        </template>
+                                        <a :href="sanitizeSafeUrl((previewInfo && previewInfo.openUrl) || selectedNote.fileUrl) || '#'" target="_blank" rel="noopener noreferrer"
                                            class="flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-4 py-2.5 bg-white dark:bg-slate-700 hover:bg-slate-100 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-600 rounded-xl text-xs font-black transition-all">
                                             <i data-lucide="external-link" class="w-4 h-4"></i> Mở tab mới
                                         </a>
                                     </div>
                                 </div>
                                 
-                                <!-- Embedded preview for PDF -->
-                                <template x-if="isPdfNote(selectedNote) && sanitizeSafeUrl(selectedNote.fileUrl)">
-                                    <div class="mt-4 rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 shadow-lg">
-                                        <iframe :src="sanitizeSafeUrl(selectedNote.fileUrl)" class="w-full h-[600px] bg-slate-100 dark:bg-slate-900" frameborder="0"></iframe>
+                                <!-- Embedded preview for Cloud Drive (Google Drive, Docs/Sheets/Slides, OneDrive, Box, Office) & Native PDF -->
+                                <template x-if="previewInfo && previewInfo.canEmbed && showReaderPreview && sanitizePreviewIframeUrl(previewInfo.previewUrl)">
+                                    <div class="mt-4 rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 shadow-lg bg-slate-100 dark:bg-slate-900">
+                                        <div class="px-4 py-2 bg-slate-200/70 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2 text-[11px] text-slate-600 dark:text-slate-300">
+                                            <span class="truncate font-semibold" x-text="'Xem trước trực tiếp: ' + (previewInfo.label || 'Tài liệu')"></span>
+                                            <a :href="sanitizeSafeUrl(previewInfo.openUrl || selectedNote.fileUrl) || '#'" target="_blank" rel="noopener noreferrer" class="font-black text-primary-600 dark:text-primary-400 hover:underline whitespace-nowrap">Không hiển thị? Mở tab mới ↗</a>
+                                        </div>
+                                        <!-- Cross-origin cloud viewers run sandboxed without top-navigation; same-origin/direct PDF uses native viewer without sandbox -->
+                                        <template x-if="previewInfo.needsSandbox">
+                                            <iframe :src="sanitizePreviewIframeUrl(previewInfo.previewUrl)"
+                                                    :title="'Xem trước ' + (selectedNote.fileName || previewInfo.label || 'tài liệu')"
+                                                    loading="lazy"
+                                                    referrerpolicy="strict-origin-when-cross-origin"
+                                                    sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-downloads"
+                                                    allow="fullscreen"
+                                                    class="w-full h-[65vh] min-h-[440px] max-h-[680px] bg-white dark:bg-slate-900 border-0"></iframe>
+                                        </template>
+                                        <template x-if="!previewInfo.needsSandbox">
+                                            <iframe :src="sanitizePreviewIframeUrl(previewInfo.previewUrl)"
+                                                    :title="'Xem trước ' + (selectedNote.fileName || 'PDF')"
+                                                    loading="lazy"
+                                                    referrerpolicy="strict-origin-when-cross-origin"
+                                                    class="w-full h-[65vh] min-h-[440px] max-h-[680px] bg-slate-100 dark:bg-slate-900 border-0"></iframe>
+                                        </template>
+                                    </div>
+                                </template>
+
+                                <!-- Helpful note when short link / Share link restricts direct iframe embedding -->
+                                <template x-if="previewInfo && !previewInfo.canEmbed && previewInfo.embedNote">
+                                    <div class="mt-3 p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 text-xs text-amber-800 dark:text-amber-300 flex items-start gap-2.5">
+                                        <i data-lucide="info" class="w-4 h-4 shrink-0 mt-0.5"></i>
+                                        <span x-text="previewInfo.embedNote"></span>
                                     </div>
                                 </template>
                             </div>
@@ -1847,14 +1904,97 @@ body {
                     </div>
                     <div>
                         <div class="flex items-center justify-between mb-2 ml-1">
-                            <label class="text-[10px] font-black uppercase text-slate-400">Tệp đính kèm / Tài liệu / Hình ảnh</label>
+                            <span class="text-[10px] font-black uppercase text-slate-400">Đính kèm tài liệu / Drive Link</span>
                             <template x-if="selectedFile || newNote.fileUrl || newNote.image || newNote.fileName">
                                 <button type="button" @click.stop="removeAttachment()" class="text-[10px] font-bold text-red-500 hover:text-red-700 flex items-center gap-1">
                                     <i data-lucide="trash-2" class="w-3 h-3"></i> Xóa tệp
                                 </button>
                             </template>
                         </div>
-                        <label class="w-full h-[180px] border-2 border-dashed border-slate-200 dark:border-slate-700 rounded-2xl flex flex-col items-center justify-center cursor-pointer hover:border-primary-500 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-all overflow-hidden relative group p-3">
+
+                        <!-- Chuyển đổi Link Drive (tiết kiệm server) hoặc Tải tệp từ máy -->
+                        <div class="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl mb-3" role="tablist" aria-label="Cách đính kèm tài liệu">
+                            <button type="button" role="tab" :aria-selected="attachMode === 'link'"
+                                @click="attachMode = 'link'; refreshIcons()"
+                                :class="attachMode === 'link' ? 'bg-white dark:bg-slate-700 text-primary-600 dark:text-primary-400 shadow-sm' : 'text-slate-500 dark:text-slate-400'"
+                                class="py-2 px-3 rounded-lg text-[11px] font-black transition-all flex items-center justify-center gap-1.5">
+                                <i data-lucide="link" class="w-3.5 h-3.5"></i> Link Drive / Cloud
+                            </button>
+                            <button type="button" role="tab" :aria-selected="attachMode === 'file'"
+                                @click="attachMode = 'file'; refreshIcons()"
+                                :class="attachMode === 'file' ? 'bg-white dark:bg-slate-700 text-primary-600 dark:text-primary-400 shadow-sm' : 'text-slate-500 dark:text-slate-400'"
+                                class="py-2 px-3 rounded-lg text-[11px] font-black transition-all flex items-center justify-center gap-1.5">
+                                <i data-lucide="cloud-upload" class="w-3.5 h-3.5"></i> Tải tệp từ máy
+                            </button>
+                        </div>
+
+                        <!-- Panel 1: Dán Link Google Drive / OneDrive / Dropbox / Box / PDF -->
+                        <div x-show="attachMode === 'link'" class="p-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 space-y-3">
+                            <div>
+                                <label for="cloudLinkInput" class="text-[11px] font-bold text-slate-700 dark:text-slate-200 block mb-1">
+                                    Link Google Drive, OneDrive, Docs/Sheets/Slides, Dropbox, PDF...
+                                </label>
+                                <span id="cloudLinkHint" class="text-[10px] text-slate-400 block mb-2">
+                                    Không tốn dung lượng server • Hỗ trợ xem trước trực tiếp Google Drive, Docs/Sheets/Slides, OneDrive embed, Box, Dropbox, PDF/Ảnh/Video.
+                                </span>
+                                <div class="flex gap-2">
+                                    <input type="url"
+                                           id="cloudLinkInput"
+                                           name="cloudLinkInput"
+                                           x-model="driveLinkInput"
+                                           @input="onDriveLinkInput($event.target)"
+                                           @blur="onDriveLinkBlur($event.target)"
+                                           @paste="setTimeout(() => applyDriveLink(true, $el), 0)"
+                                           autocomplete="off"
+                                           autocorrect="off"
+                                           autocapitalize="none"
+                                           spellcheck="false"
+                                           inputmode="url"
+                                           aria-describedby="cloudLinkHint"
+                                           :aria-invalid="driveLinkError ? 'true' : 'false'"
+                                           data-error="cloudLinkError"
+                                           placeholder="https://drive.google.com/file/d/... hoặc https://onedrive.live.com/embed?..."
+                                           :class="driveLinkError ? 'user-invalid-fallback' : (newNote.fileUrl && !selectedFile ? 'user-valid-fallback' : '')"
+                                           class="cloud-url-input flex-1 min-w-0 bg-white dark:bg-slate-900 px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 focus:border-primary-500 outline-none text-xs font-medium text-slate-800 dark:text-slate-100">
+                                    <button type="button" @click="applyDriveLink(true, document.getElementById('cloudLinkInput'))"
+                                            class="px-3.5 py-2.5 bg-primary-600 hover:bg-primary-700 text-white rounded-xl text-xs font-black shrink-0 shadow-sm transition-all">
+                                        Áp dụng
+                                    </button>
+                                </div>
+                                <div id="cloudLinkError" x-show="driveLinkError" x-cloak class="mt-1.5 text-[11px] font-bold text-red-500 flex items-center gap-1">
+                                    <span role="img" aria-label="Lỗi">⚠</span>
+                                    <span x-text="driveLinkError"></span>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label for="cloudFileNameInput" class="text-[10px] font-black uppercase text-slate-400 block mb-1">Tên hiển thị tài liệu (tuỳ chọn)</label>
+                                <input type="text"
+                                       id="cloudFileNameInput"
+                                       name="cloudFileNameInput"
+                                       x-model="newNote.fileName"
+                                       placeholder="Vd: Slide bài giảng Tuần 3.pdf"
+                                       class="w-full bg-white dark:bg-slate-900 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 focus:border-primary-500 outline-none text-xs font-bold text-slate-700 dark:text-slate-200">
+                            </div>
+
+                            <template x-if="newNote.fileUrl && !selectedFile">
+                                <div class="p-3 rounded-xl bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-900/60 flex items-center justify-between gap-3">
+                                    <div class="flex items-center gap-2.5 min-w-0">
+                                        <span class="px-2 py-1 rounded-lg text-[10px] font-black shrink-0" :class="getFileBadge(newNote.fileType, newNote.fileName, newNote.fileUrl).bg"
+                                              x-text="getCloudCardBadge(newNote)"></span>
+                                        <div class="min-w-0">
+                                            <div class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate" x-text="newNote.fileName || getAttachmentPreviewInfo(newNote).defaultName"></div>
+                                            <div class="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold"
+                                                 x-text="getAttachmentPreviewInfo(newNote).canEmbed ? '✓ Đã nhận diện (' + getAttachmentPreviewInfo(newNote).label + ') • Sẵn sàng xem trước & 0 KB server' : '✓ Đã lưu link (' + getAttachmentPreviewInfo(newNote).label + ') • Mở tab mới'"></div>
+                                        </div>
+                                    </div>
+                                    <a :href="sanitizeSafeUrl(newNote.fileUrl) || '#'" target="_blank" rel="noopener noreferrer" class="text-[10px] font-black text-primary-600 hover:underline shrink-0">Kiểm tra ↗</a>
+                                </div>
+                            </template>
+                        </div>
+
+                        <!-- Panel 2: Upload file trực tiếp lên server -->
+                        <label x-show="attachMode === 'file'" class="w-full h-[180px] border-2 border-dashed border-slate-200 dark:border-slate-700 rounded-2xl flex flex-col items-center justify-center cursor-pointer hover:border-primary-500 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-all overflow-hidden relative group p-3">
                             <!-- Case 1: Chưa chọn file -->
                             <template x-if="!selectedFile && !newNote.fileUrl && !newNote.image && !newNote.fileName">
                                 <div class="text-center p-4 group-hover:scale-105 transition-transform">
@@ -1869,7 +2009,7 @@ body {
                             <!-- Case 2: Ảnh xem trước -->
                             <template x-if="isImageAttachment">
                                 <div class="w-full h-full relative flex items-center justify-center">
-                                    <img :src="uploadPreview || newNote.image || newNote.fileUrl" class="w-full h-full object-cover rounded-xl">
+                                    <img :src="sanitizeSafeUrl(uploadPreview || newNote.image || newNote.fileUrl, 'media')" class="w-full h-full object-cover rounded-xl">
                                     <div class="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity rounded-xl">
                                         <span class="text-white text-xs font-bold uppercase border border-white px-3 py-1 rounded-full">Thay đổi ảnh</span>
                                     </div>
@@ -1884,7 +2024,7 @@ body {
                             <template x-if="!isImageAttachment && (selectedFile || newNote.fileUrl || newNote.fileName)">
                                 <div class="w-full h-full flex flex-col items-center justify-center p-3 bg-slate-50/90 dark:bg-slate-800/90 rounded-xl border border-slate-200/80 dark:border-slate-700">
                                     <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-white font-black text-xs mb-2 shadow-sm"
-                                         :class="getFileBadge(newNote.fileType, newNote.fileName).bg">
+                                         :class="getFileBadge(newNote.fileType, newNote.fileName, newNote.fileUrl).bg">
                                         <span x-text="getFileExtension(newNote.fileName) || 'FILE'"></span>
                                     </div>
                                     <p class="text-xs font-bold text-slate-800 dark:text-slate-200 truncate max-w-full text-center px-2" x-text="newNote.fileName || 'Tệp đã đính kèm'"></p>
@@ -2070,7 +2210,348 @@ body {
             return fallbackSanitizeHtml(rawHtml);
         }
 
+        function sanitizePreviewIframeUrl(url) {
+            const safe = sanitizeSafeUrl(url, 'link');
+            if (!safe || safe.startsWith('#')) return '';
+            if (safe.startsWith('/')) return safe;
+            try {
+                const parsed = new URL(safe, window.location.origin);
+                if (parsed.origin === 'null') return '';
+                if (parsed.origin === window.location.origin) return parsed.href;
+                if (parsed.protocol !== 'https:') return '';
+                const host = parsed.hostname.toLowerCase();
+                const isExactOrSub = (root) => host === root || host.endsWith('.' + root);
+                const trustedEmbedHosts = [
+                    'drive.google.com',
+                    'docs.google.com',
+                    'onedrive.live.com',
+                    'sharepoint.com',
+                    'app.box.com',
+                    'view.officeapps.live.com',
+                    'dropbox.com',
+                    'dl.dropboxusercontent.com',
+                    'luuhihi.ngxuanhai123.workers.dev'
+                ];
+                if (trustedEmbedHosts.some(isExactOrSub)) return parsed.href;
+                // Direct PDF links on external HTTPS origins
+                if (/\.pdf(?:[?#]|$)/i.test(parsed.pathname)) return parsed.href;
+            } catch (_) {}
+            return '';
+        }
+
+        function parseCloudDriveLink(rawUrl, noteMeta = null) {
+            const metaType = (noteMeta && noteMeta.fileType ? String(noteMeta.fileType) : '').toLowerCase();
+            const metaName = (noteMeta && noteMeta.fileName ? String(noteMeta.fileName) : '');
+            const metaExt = (metaName.includes('.') ? metaName.split('.').pop().toLowerCase() : '');
+            const isMetaPdf = metaType === 'application/pdf' || metaExt === 'pdf';
+            const safe = sanitizeSafeUrl(rawUrl, 'link');
+            if (!safe || safe.startsWith('#') || safe.startsWith('/')) {
+                const isLocalPdf = /\.pdf$/i.test(safe || '') || isMetaPdf;
+                return {
+                    valid: !!safe && safe.startsWith('/'),
+                    isCloud: false,
+                    canonicalUrl: safe || '',
+                    openUrl: safe || '',
+                    previewUrl: safe || '',
+                    downloadUrl: safe || '',
+                    provider: 'file',
+                    label: 'Tài liệu',
+                    badgeText: isLocalPdf ? 'PDF' : 'FILE',
+                    badgeBg: isLocalPdf ? 'bg-red-500 text-white' : 'bg-slate-600 text-white',
+                    fileType: '',
+                    defaultName: metaName || 'Tệp đính kèm',
+                    canEmbed: isLocalPdf,
+                    needsSandbox: false,
+                    mediaKind: isLocalPdf ? 'pdf' : 'file',
+                    embedNote: ''
+                };
+            }
+
+            try {
+                const parsed = new URL(safe);
+                if (parsed.origin === 'null' || (parsed.protocol !== 'https:' && parsed.protocol !== 'http:')) {
+                    return { valid: false };
+                }
+                const host = parsed.hostname.toLowerCase();
+                const matchesHost = (root) => host === root || host.endsWith('.' + root);
+                const pathName = parsed.pathname || '/';
+                const upgradeHttps = (u) => {
+                    const c = new URL(u.href);
+                    c.protocol = 'https:';
+                    return c.href;
+                };
+
+                // 1. Google Drive
+                if (host === 'drive.google.com') {
+                    const httpsUrl = upgradeHttps(parsed);
+                    const fileMatch = pathName.match(/\/file\/(?:u\/\d+\/)?d\/([A-Za-z0-9_-]{10,})/) ||
+                                      ((pathName === '/open' || pathName === '/uc') && parsed.searchParams.get('id') ? [null, parsed.searchParams.get('id')] : null);
+                    if (fileMatch && /^[A-Za-z0-9_-]{10,}$/.test(fileMatch[1])) {
+                        const id = fileMatch[1];
+                        return {
+                            valid: true, isCloud: true, needsSandbox: true, canEmbed: true,
+                            provider: 'gdrive', label: 'Google Drive', badgeText: 'GDRIVE',
+                            badgeBg: 'bg-blue-600 text-white', fileType: 'link/gdrive',
+                            defaultName: 'Tài liệu Google Drive', mediaKind: 'cloud',
+                            canonicalUrl: httpsUrl,
+                            openUrl: `https://drive.google.com/file/d/${id}/view`,
+                            previewUrl: `https://drive.google.com/file/d/${id}/preview`,
+                            downloadUrl: `https://drive.google.com/uc?export=download&id=${id}`,
+                            embedNote: ''
+                        };
+                    }
+                    const folderMatch = pathName.match(/\/drive\/(?:u\/\d+\/)?folders\/([A-Za-z0-9_-]{10,})/) ||
+                                        (pathName === '/embeddedfolderview' && parsed.searchParams.get('id') ? [null, parsed.searchParams.get('id')] : null);
+                    if (folderMatch && /^[A-Za-z0-9_-]{10,}$/.test(folderMatch[1])) {
+                        const fid = folderMatch[1];
+                        return {
+                            valid: true, isCloud: true, needsSandbox: true, canEmbed: true,
+                            provider: 'gdrive-folder', label: 'Thư mục Google Drive', badgeText: 'FOLDER',
+                            badgeBg: 'bg-sky-600 text-white', fileType: 'link/gdrive',
+                            defaultName: 'Thư mục Google Drive', mediaKind: 'cloud',
+                            canonicalUrl: httpsUrl,
+                            openUrl: `https://drive.google.com/drive/folders/${fid}`,
+                            previewUrl: `https://drive.google.com/embeddedfolderview?id=${fid}#list`,
+                            downloadUrl: '',
+                            embedNote: ''
+                        };
+                    }
+                    return {
+                        valid: true, isCloud: true, needsSandbox: true, canEmbed: false,
+                        provider: 'gdrive', label: 'Google Drive', badgeText: 'GDRIVE',
+                        badgeBg: 'bg-blue-600 text-white', fileType: 'link/gdrive',
+                        defaultName: 'Liên kết Google Drive', mediaKind: 'cloud',
+                        canonicalUrl: httpsUrl, openUrl: httpsUrl, previewUrl: '', downloadUrl: '',
+                        embedNote: 'Không trích xuất được File ID để nhúng trực tiếp. Hãy sao chép link tệp (/file/d/...) hoặc thư mục (/folders/...) trên Google Drive.'
+                    };
+                }
+
+                // 2. Google Docs / Sheets / Slides / Forms
+                if (host === 'docs.google.com') {
+                    const httpsUrl = upgradeHttps(parsed);
+                    const docMatch = pathName.match(/\/document\/(?:u\/\d+\/)?d\/([A-Za-z0-9_-]{10,})/);
+                    if (docMatch) {
+                        const id = docMatch[1];
+                        return {
+                            valid: true, isCloud: true, needsSandbox: true, canEmbed: true,
+                            provider: 'gdocs', label: 'Google Docs', badgeText: 'GDOCS',
+                            badgeBg: 'bg-blue-700 text-white', fileType: 'link/gdocs',
+                            defaultName: 'Tài liệu Google Docs', mediaKind: 'cloud',
+                            canonicalUrl: httpsUrl,
+                            openUrl: `https://docs.google.com/document/d/${id}/edit`,
+                            previewUrl: `https://docs.google.com/document/d/${id}/preview`,
+                            downloadUrl: `https://docs.google.com/document/d/${id}/export?format=pdf`,
+                            embedNote: ''
+                        };
+                    }
+                    const sheetMatch = pathName.match(/\/spreadsheets\/(?:u\/\d+\/)?d\/([A-Za-z0-9_-]{10,})/);
+                    if (sheetMatch) {
+                        const id = sheetMatch[1];
+                        return {
+                            valid: true, isCloud: true, needsSandbox: true, canEmbed: true,
+                            provider: 'gsheet', label: 'Google Sheets', badgeText: 'GSHEET',
+                            badgeBg: 'bg-emerald-600 text-white', fileType: 'link/gsheet',
+                            defaultName: 'Bảng tính Google Sheets', mediaKind: 'cloud',
+                            canonicalUrl: httpsUrl,
+                            openUrl: `https://docs.google.com/spreadsheets/d/${id}/edit`,
+                            previewUrl: `https://docs.google.com/spreadsheets/d/${id}/preview`,
+                            downloadUrl: `https://docs.google.com/spreadsheets/d/${id}/export?format=xlsx`,
+                            embedNote: ''
+                        };
+                    }
+                    const slideMatch = pathName.match(/\/presentation\/(?:u\/\d+\/)?d\/([A-Za-z0-9_-]{10,})/);
+                    if (slideMatch) {
+                        const id = slideMatch[1];
+                        return {
+                            valid: true, isCloud: true, needsSandbox: true, canEmbed: true,
+                            provider: 'gslide', label: 'Google Slides', badgeText: 'GSLIDE',
+                            badgeBg: 'bg-amber-500 text-white', fileType: 'link/gslide',
+                            defaultName: 'Bài trình bày Google Slides', mediaKind: 'cloud',
+                            canonicalUrl: httpsUrl,
+                            openUrl: `https://docs.google.com/presentation/d/${id}/present`,
+                            previewUrl: `https://docs.google.com/presentation/d/${id}/embed?start=false&loop=false&delayms=5000`,
+                            downloadUrl: `https://docs.google.com/presentation/d/${id}/export/pdf`,
+                            embedNote: ''
+                        };
+                    }
+                    const formMatch = pathName.match(/\/forms\/(?:u\/\d+\/)?d\/(e\/)?([A-Za-z0-9_-]{10,})/);
+                    if (formMatch) {
+                        const prefix = formMatch[1] || '';
+                        const id = formMatch[2];
+                        return {
+                            valid: true, isCloud: true, needsSandbox: true, canEmbed: true,
+                            provider: 'gforms', label: 'Google Forms', badgeText: 'GFORM',
+                            badgeBg: 'bg-purple-600 text-white', fileType: 'link/gforms',
+                            defaultName: 'Biểu mẫu Google Forms', mediaKind: 'cloud',
+                            canonicalUrl: httpsUrl,
+                            openUrl: `https://docs.google.com/forms/d/${prefix}${id}/viewform`,
+                            previewUrl: `https://docs.google.com/forms/d/${prefix}${id}/viewform?embedded=true`,
+                            downloadUrl: '',
+                            embedNote: ''
+                        };
+                    }
+                }
+
+                // 3. Microsoft OneDrive & SharePoint
+                if (host === 'onedrive.live.com') {
+                    const embedUrl = new URL(parsed.href);
+                    embedUrl.protocol = 'https:';
+                    const hasEmbedParams = pathName.startsWith('/embed') || parsed.searchParams.has('resid') || (parsed.searchParams.has('cid') && parsed.searchParams.has('id'));
+                    if (hasEmbedParams) {
+                        embedUrl.pathname = '/embed';
+                        const resid = parsed.searchParams.get('resid') || parsed.searchParams.get('id') || '';
+                        const authkey = parsed.searchParams.get('authkey') || '';
+                        const dlUrl = resid ? `https://onedrive.live.com/download?resid=${encodeURIComponent(resid)}${authkey ? '&authkey=' + encodeURIComponent(authkey) : ''}` : '';
+                        return {
+                            valid: true, isCloud: true, needsSandbox: true, canEmbed: true,
+                            provider: 'onedrive', label: 'OneDrive', badgeText: 'ONEDRIVE',
+                            badgeBg: 'bg-sky-700 text-white', fileType: 'link/onedrive',
+                            defaultName: 'Tài liệu OneDrive', mediaKind: 'cloud',
+                            canonicalUrl: upgradeHttps(parsed),
+                            openUrl: upgradeHttps(parsed),
+                            previewUrl: embedUrl.href,
+                            downloadUrl: dlUrl,
+                            embedNote: ''
+                        };
+                    }
+                    return {
+                        valid: true, isCloud: true, needsSandbox: true, canEmbed: false,
+                        provider: 'onedrive', label: 'OneDrive', badgeText: 'ONEDRIVE',
+                        badgeBg: 'bg-sky-700 text-white', fileType: 'link/onedrive',
+                        defaultName: 'Liên kết OneDrive', mediaKind: 'cloud',
+                        canonicalUrl: upgradeHttps(parsed), openUrl: upgradeHttps(parsed), previewUrl: '', downloadUrl: '',
+                        embedNote: 'Link OneDrive chưa chứa mã nhúng (embed/resid). Trên OneDrive, chọn tệp → Nhúng (Embed) để dán link onedrive.live.com/embed giúp xem trước trực tiếp.'
+                    };
+                }
+
+                if (host === '1drv.ms') {
+                    const httpsUrl = upgradeHttps(parsed);
+                    return {
+                        valid: true, isCloud: true, needsSandbox: true, canEmbed: false,
+                        provider: 'onedrive', label: 'OneDrive (1drv.ms)', badgeText: 'ONEDRIVE',
+                        badgeBg: 'bg-sky-700 text-white', fileType: 'link/onedrive',
+                        defaultName: 'Liên kết OneDrive', mediaKind: 'cloud',
+                        canonicalUrl: httpsUrl, openUrl: httpsUrl, previewUrl: '', downloadUrl: '',
+                        embedNote: 'Link rút gọn 1drv.ms chặn hiển thị trong iframe bảo mật của Microsoft. Mở link rồi chọn Nhúng (Embed) để lấy URL onedrive.live.com/embed nếu muốn xem trực tiếp trong HiHi Notes, hoặc bấm Mở tab mới.'
+                    };
+                }
+
+                if (matchesHost('sharepoint.com')) {
+                    const httpsUrl = upgradeHttps(parsed);
+                    const hasExplicitEmbed = pathName.toLowerCase().includes('/_layouts/15/embed.aspx') || parsed.searchParams.get('action') === 'embedview';
+                    if (hasExplicitEmbed || parsed.searchParams.has('sourcedoc')) {
+                        const embedUrl = new URL(httpsUrl);
+                        if (!hasExplicitEmbed) embedUrl.searchParams.set('action', 'embedview');
+                        return {
+                            valid: true, isCloud: true, needsSandbox: true, canEmbed: true,
+                            provider: 'sharepoint', label: 'OneDrive / SharePoint', badgeText: 'SHAREPOINT',
+                            badgeBg: 'bg-teal-700 text-white', fileType: 'link/onedrive',
+                            defaultName: 'Tài liệu SharePoint / OneDrive', mediaKind: 'cloud',
+                            canonicalUrl: httpsUrl, openUrl: httpsUrl, previewUrl: embedUrl.href, downloadUrl: '',
+                            embedNote: ''
+                        };
+                    }
+                    return {
+                        valid: true, isCloud: true, needsSandbox: true, canEmbed: false,
+                        provider: 'sharepoint', label: 'OneDrive / SharePoint', badgeText: 'ONEDRIVE',
+                        badgeBg: 'bg-teal-700 text-white', fileType: 'link/onedrive',
+                        defaultName: 'Liên kết SharePoint / OneDrive', mediaKind: 'cloud',
+                        canonicalUrl: httpsUrl, openUrl: httpsUrl, previewUrl: '', downloadUrl: '',
+                        embedNote: 'SharePoint thường yêu cầu quyền tài khoản Microsoft hoặc mã nhúng (Embed/sourcedoc) để xem trong iframe. Hãy bấm Mở tab mới để xem tài liệu.'
+                    };
+                }
+
+                // 4. Dropbox
+                if (host === 'dropbox.com' || host === 'www.dropbox.com' || host === 'dl.dropboxusercontent.com') {
+                    const httpsUrl = upgradeHttps(parsed);
+                    const rawUrl = new URL(httpsUrl);
+                    rawUrl.searchParams.delete('dl');
+                    rawUrl.searchParams.set('raw', '1');
+                    const dlUrl = new URL(httpsUrl);
+                    dlUrl.searchParams.delete('raw');
+                    dlUrl.searchParams.set('dl', '1');
+
+                    const seg = decodeURIComponent(pathName.split('/').filter(Boolean).pop() || '');
+                    const ext = (seg.includes('.') ? seg.split('.').pop().toLowerCase() : '');
+                    const isImg = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'avif'].includes(ext);
+                    const isVid = ['mp4', 'webm', 'mov'].includes(ext);
+                    const isAud = ['mp3', 'wav', 'ogg', 'm4a', 'aac', 'flac'].includes(ext);
+                    const isPdf = ext === 'pdf';
+                    const isOffice = ['doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx'].includes(ext);
+
+                    return {
+                        valid: true, isCloud: true,
+                        needsSandbox: isOffice,
+                        canEmbed: isImg || isVid || isAud || isPdf || isOffice,
+                        provider: 'dropbox', label: 'Dropbox', badgeText: 'DROPBOX',
+                        badgeBg: 'bg-indigo-600 text-white',
+                        fileType: isImg ? `image/${ext === 'jpg' ? 'jpeg' : ext}` : (isPdf ? 'application/pdf' : (isVid ? `video/${ext}` : (isAud ? `audio/${ext}` : 'link/dropbox'))),
+                        defaultName: seg && seg.length <= 120 ? seg : 'Tài liệu Dropbox',
+                        mediaKind: isImg ? 'image' : (isVid ? 'video' : (isAud ? 'audio' : (isPdf ? 'pdf' : (isOffice ? 'office' : 'cloud')))),
+                        canonicalUrl: rawUrl.href,
+                        openUrl: httpsUrl,
+                        previewUrl: isOffice ? `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(rawUrl.href)}` : rawUrl.href,
+                        downloadUrl: dlUrl.href,
+                        embedNote: (isImg || isVid || isAud || isPdf || isOffice) ? '' : 'Bấm Mở tab mới hoặc Tải về để xem tệp Dropbox này.'
+                    };
+                }
+
+                // 5. Box
+                if (host === 'app.box.com') {
+                    const boxMatch = pathName.match(/\/s\/([A-Za-z0-9]+)/);
+                    const httpsUrl = upgradeHttps(parsed);
+                    if (boxMatch) {
+                        const id = boxMatch[1];
+                        return {
+                            valid: true, isCloud: true, needsSandbox: true, canEmbed: true,
+                            provider: 'box', label: 'Box Cloud', badgeText: 'BOX',
+                            badgeBg: 'bg-blue-500 text-white', fileType: 'link/box',
+                            defaultName: 'Tài liệu Box Cloud', mediaKind: 'cloud',
+                            canonicalUrl: httpsUrl, openUrl: httpsUrl,
+                            previewUrl: `https://app.box.com/embed/s/${id}`,
+                            downloadUrl: '', embedNote: ''
+                        };
+                    }
+                }
+
+                // 6. Direct Media / PDF / Office documents or Generic Cloud Links
+                const seg = decodeURIComponent(pathName.split('/').filter(Boolean).pop() || '');
+                const pathExt = (seg.includes('.') ? seg.split('.').pop().toLowerCase() : '');
+                const ext = pathExt || metaExt;
+                const isImg = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'avif'].includes(ext) || metaType.startsWith('image/');
+                const isVid = ['mp4', 'webm', 'mov'].includes(ext) || metaType.startsWith('video/');
+                const isAud = ['mp3', 'wav', 'ogg', 'm4a', 'aac', 'flac'].includes(ext) || metaType.startsWith('audio/');
+                const isPdf = ext === 'pdf' || isMetaPdf;
+                const isOffice = ['doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx'].includes(ext) && parsed.protocol === 'https:';
+                const prettyHost = host.replace(/^www\./, '');
+                const isOwnServer = host === 'luuhihi.ngxuanhai123.workers.dev' || matchesHost('ibb.co');
+
+                return {
+                    valid: true,
+                    isCloud: !isOwnServer,
+                    needsSandbox: isOffice,
+                    canEmbed: isImg || isVid || isAud || isPdf || isOffice,
+                    provider: isOwnServer ? 'server' : (host === 'mega.nz' ? 'mega' : (matchesHost('mediafire.com') ? 'mediafire' : 'link')),
+                    label: isOwnServer ? 'Server HiHi' : prettyHost,
+                    badgeText: isOffice ? ext.toUpperCase() : (isPdf ? 'PDF' : (ext ? ext.toUpperCase().slice(0, 6) : 'LINK')),
+                    badgeBg: isOffice ? 'bg-blue-600 text-white' : (isPdf ? 'bg-red-500 text-white' : 'bg-teal-600 text-white'),
+                    fileType: isImg ? `image/${ext === 'jpg' ? 'jpeg' : (ext || 'png')}` : (isPdf ? 'application/pdf' : (isVid ? `video/${ext || 'mp4'}` : (isAud ? `audio/${ext || 'mpeg'}` : (isOwnServer ? metaType : 'link/cloud')))),
+                    defaultName: metaName || ((seg && seg.length <= 120 && !/^f_[a-f0-9]+$/i.test(seg)) ? seg : `Liên kết (${prettyHost})`),
+                    mediaKind: isImg ? 'image' : (isVid ? 'video' : (isAud ? 'audio' : (isPdf ? 'pdf' : (isOffice ? 'office' : 'link')))),
+                    canonicalUrl: safe,
+                    openUrl: safe,
+                    previewUrl: isOffice ? `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(safe)}` : ((isImg || isVid || isAud || isPdf) ? safe : ''),
+                    downloadUrl: safe,
+                    embedNote: (isImg || isVid || isAud || isPdf || isOffice || isOwnServer) ? '' : 'Liên kết ngoài được lưu trực tiếp (không tốn dung lượng server). Bấm Mở tab mới để truy cập.'
+                };
+            } catch (_) {
+                return { valid: false };
+            }
+        }
+
         window.sanitizeSafeUrl = sanitizeSafeUrl;
+        window.sanitizePreviewIframeUrl = sanitizePreviewIframeUrl;
+        window.parseCloudDriveLink = parseCloudDriveLink;
         window.renderSafeMarkdown = renderSafeMarkdown;
 
         // === CẤU HÌNH MARKED: Link mở tab mới + auto-linkify URL thuần text (đã lọc XSS) ===
@@ -2106,6 +2587,8 @@ body {
         function appData() {
             return {
                 sanitizeSafeUrl,
+                sanitizePreviewIframeUrl,
+                parseCloudDriveLink,
                 renderSafeMarkdown,
                 darkMode: (localStorage.getItem('hihi-theme') === 'dark') || document.documentElement.classList.contains('dark'),
                 toggleNoteTheme() {
@@ -2126,6 +2609,7 @@ body {
                 toasts: [],
                 
                 showReadModal: false,
+                showReaderPreview: true,
                 selectedNote: null,
 
                 searchQuery: '',
@@ -2141,7 +2625,13 @@ body {
                 isEditing: false,
                 currentEditId: null,
                 
-                // Upload logic variables
+                // Upload & Cloud Link logic variables
+                attachMode: 'link',
+                driveLinkInput: '',
+                driveLinkError: '',
+                driveLinkHasInteracted: false,
+                driveLinkBlurred: false,
+                autoFilledFileName: '',
                 selectedFile: null,
                 uploadPreview: null,
                 
@@ -2327,6 +2817,7 @@ body {
                 openReadModal(note) {
                     if (!note.isPublic && !this.isUnlocked) return;
                     this.selectedNote = note;
+                    this.showReaderPreview = true;
                     this.showReadModal = true;
                     this.refreshIcons();
                 },
@@ -2358,6 +2849,9 @@ body {
                     const ext = (name ? name.split('.').pop() : '').toLowerCase();
                     const mime = (type || '').toLowerCase();
 
+                    if (mime.startsWith('link/')) {
+                        return mime.slice(5) || 'cloud';
+                    }
                     if (mime.startsWith('image/') || ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'bmp', 'ico', 'heic', 'avif'].includes(ext)) {
                         return 'image';
                     }
@@ -2388,6 +2882,20 @@ body {
                     return 'file';
                 },
 
+                getAttachmentPreviewInfo(note) {
+                    if (!note || !note.fileUrl) {
+                        return { valid: false, isCloud: false, provider: 'file', label: 'Tệp đính kèm', badgeText: 'FILE', canEmbed: false, needsSandbox: false };
+                    }
+                    return parseCloudDriveLink(note.fileUrl, note);
+                },
+
+                getCloudCardBadge(note) {
+                    if (!note) return 'FILE';
+                    const info = this.getAttachmentPreviewInfo(note);
+                    if (info.isCloud && info.badgeText) return info.badgeText;
+                    return this.getFileExtension(note.fileName) || 'FILE';
+                },
+
                 formatFileSize(bytes) {
                     if (!bytes || isNaN(bytes) || bytes <= 0) return '';
                     if (bytes < 1024) return bytes + ' B';
@@ -2401,10 +2909,25 @@ body {
                     return parts.length > 1 ? parts.pop().toUpperCase() : '';
                 },
 
-                getFileBadge(type, name) {
+                getFileBadge(type, name, url) {
+                    if (url) {
+                        const info = parseCloudDriveLink(url);
+                        if (info && info.valid && info.isCloud && info.badgeBg) {
+                            return { bg: info.badgeBg, icon: 'link', label: info.badgeText };
+                        }
+                    }
                     const cat = this.detectFileCategory(type, name);
                     const ext = (name ? name.split('.').pop() : '').toUpperCase() || cat.toUpperCase();
                     const styles = {
+                        gdrive: { bg: 'bg-blue-600 text-white', icon: 'hard-drive', label: 'GDRIVE' },
+                        gdocs: { bg: 'bg-blue-700 text-white', icon: 'file-text', label: 'GDOCS' },
+                        gsheet: { bg: 'bg-emerald-600 text-white', icon: 'table', label: 'GSHEET' },
+                        gslide: { bg: 'bg-amber-500 text-white', icon: 'presentation', label: 'GSLIDE' },
+                        gforms: { bg: 'bg-purple-600 text-white', icon: 'file-check', label: 'GFORM' },
+                        onedrive: { bg: 'bg-sky-700 text-white', icon: 'cloud', label: 'ONEDRIVE' },
+                        dropbox: { bg: 'bg-indigo-600 text-white', icon: 'box', label: 'DROPBOX' },
+                        box: { bg: 'bg-blue-500 text-white', icon: 'box', label: 'BOX' },
+                        cloud: { bg: 'bg-teal-600 text-white', icon: 'link', label: 'LINK' },
                         pdf: { bg: 'bg-red-500 text-white', icon: 'file-text', label: 'PDF' },
                         doc: { bg: 'bg-blue-600 text-white', icon: 'file-text', label: ext || 'DOC' },
                         sheet: { bg: 'bg-emerald-600 text-white', icon: 'table', label: ext || 'XLS' },
@@ -2452,6 +2975,77 @@ body {
                     return this.detectFileCategory(note.fileType, note.fileName) === 'pdf';
                 },
 
+                onDriveLinkInput(inputEl) {
+                    this.driveLinkHasInteracted = true;
+                    this.driveLinkError = '';
+                    if (inputEl && typeof inputEl.setCustomValidity === 'function') {
+                        inputEl.setCustomValidity('');
+                    }
+                    const raw = (this.driveLinkInput || '').trim();
+                    if (!raw) {
+                        if (!this.selectedFile) {
+                            this.newNote.fileUrl = null;
+                            this.newNote.fileType = null;
+                            this.newNote.fileSize = null;
+                            this.newNote.image = null;
+                        }
+                        return;
+                    }
+                    const parsed = parseCloudDriveLink(raw);
+                    if (parsed.valid) {
+                        this.applyParsedCloudLink(parsed, false);
+                    }
+                },
+
+                onDriveLinkBlur(inputEl) {
+                    this.driveLinkBlurred = true;
+                    if (this.driveLinkHasInteracted) {
+                        this.applyDriveLink(false, inputEl);
+                    }
+                },
+
+                applyDriveLink(explicit = false, inputEl = null) {
+                    const raw = (this.driveLinkInput || '').trim();
+                    if (!raw) {
+                        this.driveLinkError = '';
+                        if (inputEl && typeof inputEl.setCustomValidity === 'function') inputEl.setCustomValidity('');
+                        return true;
+                    }
+                    const parsed = parseCloudDriveLink(raw);
+                    if (!parsed.valid) {
+                        const msg = 'URL không hợp lệ. Vui lòng dán link https:// (ví dụ Google Drive, OneDrive, Dropbox...)';
+                        this.driveLinkError = msg;
+                        if (inputEl && typeof inputEl.setCustomValidity === 'function') inputEl.setCustomValidity(msg);
+                        if (explicit) this.showToast(msg, 'error');
+                        return false;
+                    }
+                    this.driveLinkError = '';
+                    if (inputEl && typeof inputEl.setCustomValidity === 'function') inputEl.setCustomValidity('');
+                    this.applyParsedCloudLink(parsed, explicit);
+                    return true;
+                },
+
+                applyParsedCloudLink(parsed, showNotify = false) {
+                    this.selectedFile = null;
+                    this.uploadPreview = null;
+                    const fileInput = document.getElementById('noteFileInput');
+                    if (fileInput) fileInput.value = '';
+
+                    this.newNote.fileUrl = parsed.canonicalUrl;
+                    this.newNote.fileType = parsed.fileType || this.newNote.fileType;
+                    this.newNote.fileSize = null;
+                    this.newNote.image = parsed.mediaKind === 'image' ? parsed.canonicalUrl : null;
+
+                    if (!this.newNote.fileName || this.newNote.fileName === this.autoFilledFileName) {
+                        this.newNote.fileName = parsed.defaultName || '';
+                        this.autoFilledFileName = this.newNote.fileName;
+                    }
+                    if (showNotify) {
+                        this.showToast(`Đã gắn link ${parsed.label} (không tốn dung lượng server)!`);
+                    }
+                    this.refreshIcons();
+                },
+
                 downloadFile(url, fileName) {
                     const safeUrl = sanitizeSafeUrl(url, 'media');
                     if (!safeUrl) {
@@ -2472,10 +3066,14 @@ body {
                     const file = e.target.files[0];
                     if (!file) return;
 
+                    this.driveLinkInput = '';
+                    this.driveLinkError = '';
+                    this.autoFilledFileName = '';
                     this.selectedFile = file;
                     this.newNote.fileName = file.name;
                     this.newNote.fileSize = file.size;
                     this.newNote.fileType = file.type;
+                    this.newNote.fileUrl = null;
 
                     const cat = this.detectFileCategory(file.type, file.name);
                     if (cat === 'image') {
@@ -2495,13 +3093,20 @@ body {
                 removeAttachment() {
                     this.selectedFile = null;
                     this.uploadPreview = null;
+                    this.driveLinkInput = '';
+                    this.driveLinkError = '';
+                    this.driveLinkHasInteracted = false;
+                    this.driveLinkBlurred = false;
+                    this.autoFilledFileName = '';
                     this.newNote.image = null;
                     this.newNote.fileUrl = null;
                     this.newNote.fileName = null;
                     this.newNote.fileType = null;
                     this.newNote.fileSize = null;
                     const fileInput = document.getElementById('noteFileInput');
+                    const linkInput = document.getElementById('cloudLinkInput');
                     if (fileInput) fileInput.value = '';
+                    if (linkInput && typeof linkInput.setCustomValidity === 'function') linkInput.setCustomValidity('');
                     this.refreshIcons();
                 },
 
@@ -2693,6 +3298,14 @@ body {
                     if (!this.newNote.title || !this.newNote.content) {
                         this.showToast("Vui lòng nhập tiêu đề và nội dung!", "error");
                         return;
+                    }
+
+                    if (this.attachMode === 'link' && (this.driveLinkInput || '').trim()) {
+                        const linkInput = document.getElementById('cloudLinkInput');
+                        if (!this.applyDriveLink(true, linkInput)) {
+                            if (linkInput) linkInput.focus();
+                            return;
+                        }
                     }
                     
                     this.isLoading = true;
@@ -3055,6 +3668,12 @@ body {
                 openAddModal() {
                     if(!this.isUnlocked && !this.isAdminLoggedIn) return this.showToast("Vui lòng mở khóa để đăng bài!", "error");
                     this.isEditing = false;
+                    this.attachMode = 'link';
+                    this.driveLinkInput = '';
+                    this.driveLinkError = '';
+                    this.driveLinkHasInteracted = false;
+                    this.driveLinkBlurred = false;
+                    this.autoFilledFileName = '';
                     this.selectedFile = null;
                     this.uploadPreview = null;
                     this.showInlineCatForm = false;
@@ -3076,6 +3695,13 @@ body {
                     this.showInlineSubForm = false;
                     this.inlineNewCatName = '';
                     this.inlineNewSubName = '';
+                    const parsedExisting = note.fileUrl ? parseCloudDriveLink(note.fileUrl) : { valid: false, isCloud: false };
+                    this.attachMode = (note.fileUrl && (!parsedExisting.isCloud || String(note.fileUrl).startsWith('data:'))) ? 'file' : 'link';
+                    this.driveLinkInput = (this.attachMode === 'link' && note.fileUrl) ? note.fileUrl : '';
+                    this.driveLinkError = '';
+                    this.driveLinkHasInteracted = false;
+                    this.driveLinkBlurred = false;
+                    this.autoFilledFileName = '';
                     this.newNote = {
                         title: note.title,
                         category: note.category,
