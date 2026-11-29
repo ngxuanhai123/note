@@ -131,6 +131,73 @@ async function runTests() {
     recordResult('6. Giao diện lưu Link Drive & khung xem trước an toàn', false, e.message);
   }
 
+  // TEST 7: Kiểm tra Laterano Notes Clipper Userscript (cú pháp, bảo mật Shadow DOM + xác thực, Markdown & Payload)
+  try {
+    const clipperPath = path.join(dir, 'laterano-note-clipper.user.js');
+    const clipperCode = fs.readFileSync(clipperPath, 'utf8');
+    const hasMeta = clipperCode.includes('// ==UserScript==') &&
+      clipperCode.includes('@connect      luuhihi.ngxuanhai123.workers.dev') &&
+      clipperCode.includes("attachShadow({ mode: 'closed' })");
+    const hasInstallBtn = html.includes('laterano-note-clipper.user.js');
+
+    const clipper = require(clipperPath);
+    const blockedJs = clipper.sanitizeHttpUrl('javascript:alert(1)');
+    const blockedSvg = clipper.sanitizeHttpUrl('data:image/svg+xml;base64,PHN2Zz4=');
+    const bestSrc = clipper.pickBestSrcFromSrcset('https://cdn.example.com/sm.jpg 400w, https://cdn.example.com/lg.jpg 1600w', 'https://example.com/post');
+
+    // Minimal DOM node graph to verify domToMarkdown & XSS tag stripping
+    const mockNode = {
+      nodeType: 1, tagName: 'ARTICLE', getAttribute: () => null, childNodes: [
+        { nodeType: 1, tagName: 'H2', getAttribute: () => null, childNodes: [{ nodeType: 3, nodeValue: 'Tiêu đề bài viết' }] },
+        { nodeType: 1, tagName: 'SCRIPT', getAttribute: () => null, childNodes: [{ nodeType: 3, nodeValue: 'alert(1)' }] },
+        { nodeType: 1, tagName: 'P', getAttribute: () => null, childNodes: [
+          { nodeType: 3, nodeValue: 'Đoạn văn với ' },
+          { nodeType: 1, tagName: 'A', getAttribute: (k) => k === 'href' ? '/doc/1' : null, childNodes: [{ nodeType: 3, nodeValue: 'liên kết' }] }
+        ]},
+        { nodeType: 1, tagName: 'IMG', getAttribute: (k) => ({ src: '/img/hero.webp', alt: 'Ảnh minh họa' }[k] || null), childNodes: [] }
+      ]
+    };
+    const mdRes = clipper.domToMarkdown(mockNode, 'https://example.com/news');
+    const emptyAuth = await clipper.verifyAuthPassword('');
+    const wrongAuth = await clipper.verifyAuthPassword('__invalid_clipper_pw__');
+    let blockedUnauthSave = false;
+    try {
+      await clipper.postNoteToServer({ id: 'test', title: 'T', content: 'C' }, '');
+    } catch (e) {
+      blockedUnauthSave = e.status === 401;
+    }
+    const payload = clipper.buildNotePayload({
+      title: 'Bài test',
+      category: 'Note hay',
+      content: mdRes.markdown,
+      cover: { url: 'https://i.ibb.co/test/cover.jpg', fileName: 'cover.jpg', fileType: 'image/jpeg', fileSize: 1024 },
+      isPublic: false,
+      tags: 'web-clip, example'
+    });
+
+    const passed =
+      hasMeta &&
+      hasInstallBtn &&
+      blockedJs === '' &&
+      blockedSvg === '' &&
+      bestSrc === 'https://cdn.example.com/lg.jpg' &&
+      mdRes.markdown.includes('## Tiêu đề bài viết') &&
+      !mdRes.markdown.includes('alert(1)') &&
+      mdRes.markdown.includes('[liên kết](https://example.com/doc/1)') &&
+      mdRes.markdown.includes('![Ảnh minh họa](https://example.com/img/hero.webp)') &&
+      mdRes.images.length === 1 &&
+      !emptyAuth.ok &&
+      !wrongAuth.ok &&
+      blockedUnauthSave &&
+      payload.isPublic === false &&
+      payload.image === 'https://i.ibb.co/test/cover.jpg' &&
+      payload.deletedAt === null;
+
+    recordResult('7. Userscript Clipper (Shadow DOM, xác thực, HTML->Markdown & chặn XSS)', passed, `meta=${hasMeta}, installBtn=${hasInstallBtn}, wrongAuthRejected=${!wrongAuth.ok}, unauthSaveBlocked=${blockedUnauthSave}`);
+  } catch (e) {
+    recordResult('7. Userscript Clipper (Shadow DOM, xác thực, HTML->Markdown & chặn XSS)', false, e.message);
+  }
+
   const passedCount = results.filter(r => r.passed).length;
   console.log('\n====================================================');
   console.log(`📊 KẾT QUẢ KIỂM THỬ: ${passedCount}/${results.length} bài test vượt qua`);

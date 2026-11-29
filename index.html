@@ -1333,6 +1333,9 @@ body {
                         <i data-lucide="upload" class="w-4 h-4"></i>
                         <input type="file" class="hidden" accept=".json" @change="importData($event)">
                     </label>
+                    <a href="https://raw.githubusercontent.com/ngxuanhai123/note/main/laterano-note-clipper.user.js" target="_blank" rel="noopener noreferrer" class="p-2 rounded-xl transition-colors inline-flex items-center gap-1" style="background:var(--color-surface);color:var(--color-ink);border:2px solid var(--color-ink);" title="Cài Tampermonkey Userscript (Lưu nhanh ảnh & bài viết)">
+                        <i data-lucide="scissors" class="w-4 h-4"></i>
+                    </a>
                 </div>
 
                 <button @click="handleLockAction()" :style="isUnlocked ? 'background:var(--color-green);color:#1e1e1e;border:2px solid var(--color-ink);' : 'background:var(--color-surface2);color:var(--color-ink);border:2px solid var(--color-ink);'" class="p-2.5 rounded-xl transition-all" :title="(isAdminLoggedIn && !userPassword) ? 'Đã mở khóa tự động bằng tài khoản Admin' : (isUnlocked ? 'Bấm để khóa (Đăng xuất)' : 'Bấm để mở khóa')">
