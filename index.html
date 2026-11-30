@@ -9,6 +9,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>🔖 Laterano Notes - Kho Lưu Trữ Ghi Chú & Tài Liệu</title>
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Laterano Notes">
+    <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+    <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
+    <link rel="manifest" href="./manifest.webmanifest">
+    <script src="./laterano-pwa.js" defer></script>
     <script src="https://cdn.tailwindcss.com"></script>
     <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
@@ -1132,7 +1140,7 @@ body {
         <span class="msr">apps</span>
       </button>
       <a href="https://ngxuanhai123.github.io/" style="display:flex;align-items:center;gap:8px;text-decoration:none;color:var(--color-ink);">
-        <div style="width:34px;height:34px;background:var(--color-yellow);border:2px solid var(--color-ink);border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px;box-shadow:var(--shadow-hard-xs);">L</div>
+        <img src="./icons/icon.svg" alt="Laterano Notes Logo" width="34" height="34" style="display:block;border-radius:10px;border:2px solid var(--color-ink);box-shadow:var(--shadow-hard-xs);background:#059669;">
         <span style="font-weight:800;font-size:1.1rem;letter-spacing:-0.02em;">Laterano Study</span>
       </a>
       <span style="font-weight:700;color:var(--color-faint);">/</span>
@@ -1157,6 +1165,13 @@ body {
       <button class="btn-phiquiz sm tone-yellow" onclick="window.hihiOpenLeaderboard()" title="Bảng Xếp Hạng Toàn Hệ Sinh Thái" style="border-radius:var(--radius-full);padding:8px 14px;box-shadow:var(--shadow-hard-xs);font-size:0.75rem;">
         <span class="msr msr-filled" style="font-size:18px;">emoji_events</span>
         <span style="font-weight:800;">Bảng Vàng</span>
+      </button>
+
+      <button id="pwa-install-btn" class="btn-phiquiz sm tone-cyan" type="button" style="border-radius:var(--radius-full);padding:8px 14px;box-shadow:var(--shadow-hard-xs);font-size:0.75rem;" title="Tạo App Web / Cài đặt ứng dụng">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="12" rx="2"/><line x1="8" y1="20" x2="16" y2="20"/><line x1="12" y1="16" x2="12" y2="20"/>
+        </svg>
+        <span class="pwa-btn-label" style="font-weight:800;">Tạo App Web</span>
       </button>
 
       <button id="hihiSysAuthBtn" class="hihi-auth-btn" onclick="hihiAuthLogin()" title="Đăng nhập Google">
@@ -1304,10 +1319,7 @@ body {
             <div class="flex items-center gap-4 group cursor-pointer flex-shrink-0" @click="resetFilters()">
                 <div class="relative w-10 h-10 flex items-center justify-center">
                     <div class="absolute inset-0 bg-primary-500 blur-lg opacity-20 group-hover:opacity-40 transition-opacity rounded-full"></div>
-                    <svg class="w-8 h-8 relative z-10 text-primary-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
-                        <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
-                    </svg>
+                    <img src="./icons/icon.svg" alt="Laterano Notes Icon" width="38" height="38" class="relative z-10 rounded-xl shadow-sm">
                 </div>
                 <div>
                     <h1 class="text-xl font-black tracking-tighter text-slate-900 dark:text-white leading-none">LATERANO<span class="text-primary-600">NOTE</span></h1>
