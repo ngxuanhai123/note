@@ -98,6 +98,9 @@ async function runTests() {
     const pJavascript = ctx.parseCloudDriveLink('javascript:alert(1)');
     const iframeSpoof = ctx.sanitizePreviewIframeUrl('https://drive.google.com.evil.com/file/d/123/preview');
     const iframeHttp = ctx.sanitizePreviewIframeUrl('http://drive.google.com/file/d/123/preview');
+    const iframeSameOriginBlocked = ctx.sanitizePreviewIframeUrl('https://ngxuanhai123.github.io/note/index.html');
+    const iframeUntrustedPdfBlocked = ctx.sanitizePreviewIframeUrl('https://evil.example.com/payload.pdf');
+    const iframeServerPdf = ctx.sanitizePreviewIframeUrl('https://luuhihi.ngxuanhai123.workers.dev/file/f_1234567890abcdef');
     const iframeGdrive = ctx.sanitizePreviewIframeUrl(pGdriveFile.previewUrl);
 
     const passed =
@@ -113,6 +116,9 @@ async function runTests() {
       !pJavascript.valid &&
       iframeSpoof === '' &&
       iframeHttp === '' &&
+      iframeSameOriginBlocked === '' &&
+      iframeUntrustedPdfBlocked === '' &&
+      iframeServerPdf === 'https://luuhihi.ngxuanhai123.workers.dev/file/f_1234567890abcdef' &&
       iframeGdrive === 'https://drive.google.com/file/d/1AbC_dEfGhIjKlMnOpQrStUvWx/preview';
 
     recordResult('5. Cloud Drive Link Parser & Iframe Origin Security', passed, passed ? 'Google Drive, Docs, OneDrive, Dropbox, Server PDF & chống giả mạo domain đều chuẩn' : 'Một hoặc nhiều case parser/security bị lỗi');

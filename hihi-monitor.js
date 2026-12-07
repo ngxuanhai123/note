@@ -77,8 +77,11 @@
     recordError('unhandledrejection', msg, '', 0, 0, reason instanceof Error ? reason : null);
   });
 
-  // 3. Tải Sentry Browser SDK (v8) từ CDN bảo mật không chặn render
+  // 3. Tải Sentry Browser SDK (v8) từ CDN bảo mật (chỉ tải khi đã cấu hình SENTRY_DSN + kiểm tra SRI)
   function loadSentrySDK() {
+    if (!SENTRY_DSN) {
+      return;
+    }
     if (window.Sentry) {
       initSentry();
       return;
@@ -86,7 +89,9 @@
 
     var script = document.createElement('script');
     script.src = 'https://browser.sentry-cdn.com/8.38.0/bundle.min.js';
+    script.integrity = 'sha384-48iagrZwMa6wkDoJKNyCk4jgMHcOcsBK/DzZAJInl1ZhtunellJDCRNZuomfHefF';
     script.crossOrigin = 'anonymous';
+    script.referrerPolicy = 'no-referrer';
     script.async = true;
     script.onload = function () {
       initSentry();

@@ -8,6 +8,7 @@
 
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
     <title>🔖 Laterano Notes - Kho Lưu Trữ Ghi Chú & Tài Liệu</title>
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -17,11 +18,11 @@
     <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
     <link rel="manifest" href="./manifest.webmanifest">
     <script src="./laterano-pwa.js" defer></script>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.4/dist/purify.min.js"></script>
+    <script src="https://cdn.tailwindcss.com/3.4.17" referrerpolicy="no-referrer"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js" integrity="sha384-X9kJyAubVxnP0hcA+AMMs21U445qsnqhnUF8EBlEpP3a42Kh/JwWjlv2ZcvGfphb" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script src="https://cdn.jsdelivr.net/npm/lucide@1.60.0/dist/umd/lucide.min.js" integrity="sha384-7t6ugxIvI5KM451iZguW/w4WR9KsajFzrdbn/efIoggU1wLCUBTbdndWJwbkPFQP" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked@15.0.7/marked.min.js" integrity="sha384-H+hy9ULve6xfxRkWIh/YOtvDdpXgV2fmAGQkIDTxIgZwNoaoBal14Di2YTMR6MzR" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.4/dist/purify.min.js" integrity="sha384-eEu5CTj3qGvu9PdJuS+YlkNi7d2XxQROAFYOr59zgObtlcux1ae1Il3u7jvdCSWu" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     
     <script>
         tailwind.config = {
@@ -2227,12 +2228,12 @@ body {
 
         function sanitizePreviewIframeUrl(url) {
             const safe = sanitizeSafeUrl(url, 'link');
-            if (!safe || safe.startsWith('#')) return '';
-            if (safe.startsWith('/')) return safe;
+            if (!safe || safe.startsWith('#') || safe.startsWith('/')) return '';
             try {
                 const parsed = new URL(safe, window.location.origin);
                 if (parsed.origin === 'null') return '';
-                if (parsed.origin === window.location.origin) return parsed.href;
+                // SEC-09: Không bao giờ nhúng trang cùng origin vào iframe có allow-scripts allow-same-origin
+                if (parsed.origin === window.location.origin) return '';
                 if (parsed.protocol !== 'https:') return '';
                 const host = parsed.hostname.toLowerCase();
                 const isExactOrSub = (root) => host === root || host.endsWith('.' + root);
@@ -2248,8 +2249,6 @@ body {
                     'luuhihi.ngxuanhai123.workers.dev'
                 ];
                 if (trustedEmbedHosts.some(isExactOrSub)) return parsed.href;
-                // Direct PDF links on external HTTPS origins
-                if (/\.pdf(?:[?#]|$)/i.test(parsed.pathname)) return parsed.href;
             } catch (_) {}
             return '';
         }
@@ -2545,7 +2544,7 @@ body {
                     valid: true,
                     isCloud: !isOwnServer,
                     needsSandbox: isOffice,
-                    canEmbed: isImg || isVid || isAud || isPdf || isOffice,
+                    canEmbed: isImg || isVid || isAud || isOffice || (isPdf && isOwnServer),
                     provider: isOwnServer ? 'server' : (host === 'mega.nz' ? 'mega' : (matchesHost('mediafire.com') ? 'mediafire' : 'link')),
                     label: isOwnServer ? 'Server Laterano' : prettyHost,
                     badgeText: isOffice ? ext.toUpperCase() : (isPdf ? 'PDF' : (ext ? ext.toUpperCase().slice(0, 6) : 'LINK')),
@@ -2555,9 +2554,9 @@ body {
                     mediaKind: isImg ? 'image' : (isVid ? 'video' : (isAud ? 'audio' : (isPdf ? 'pdf' : (isOffice ? 'office' : 'link')))),
                     canonicalUrl: safe,
                     openUrl: safe,
-                    previewUrl: isOffice ? `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(safe)}` : ((isImg || isVid || isAud || isPdf) ? safe : ''),
+                    previewUrl: isOffice ? `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(safe)}` : ((isImg || isVid || isAud || (isPdf && isOwnServer)) ? safe : ''),
                     downloadUrl: safe,
-                    embedNote: (isImg || isVid || isAud || isPdf || isOffice || isOwnServer) ? '' : 'Liên kết ngoài được lưu trực tiếp (không tốn dung lượng server). Bấm Mở tab mới để truy cập.'
+                    embedNote: (isImg || isVid || isAud || isOffice || isOwnServer) ? '' : 'Liên kết ngoài được lưu trực tiếp (không nhúng iframe domain lạ để bảo mật). Bấm Mở tab mới để truy cập.'
                 };
             } catch (_) {
                 return { valid: false };
@@ -2569,34 +2568,36 @@ body {
         window.parseCloudDriveLink = parseCloudDriveLink;
         window.renderSafeMarkdown = renderSafeMarkdown;
 
-        // === CẤU HÌNH MARKED: Link mở tab mới + auto-linkify URL thuần text (đã lọc XSS) ===
+        // === CẤU HÌNH MARKED v15+ (BUG-01): Parse đầy đủ **bold**, *italic*, `code`, [link], ![image] + GFM auto-link ===
         (function setupMarked() {
-            const renderer = new marked.Renderer();
-
-            renderer.link = function(href, title, text) {
-                if (typeof href === 'object' && href !== null) {
-                    title = href.title;
-                    text = href.text;
-                    href = href.href;
-                }
-                const safeHref = sanitizeSafeUrl(href || '', 'link') || '#';
-                const titleAttr = title ? ` title="${escapeHtmlNote(title)}"` : '';
-                return `<a href="${escapeHtmlNote(safeHref)}" target="_blank" rel="noopener noreferrer"${titleAttr}>${escapeHtmlNote(text || safeHref)}</a>`;
-            };
-
-            renderer.paragraph = function(text) {
-                if (typeof text === 'object' && text !== null && text.text) text = text.text;
-                const linked = String(text || '').replace(
-                    /(?<!['"=(])(https?:\/\/[^\s<>"')\]]+)/g,
-                    (url) => {
-                        const safe = sanitizeSafeUrl(url, 'link');
-                        return safe ? `<a href="${escapeHtmlNote(safe)}" target="_blank" rel="noopener noreferrer">${escapeHtmlNote(safe)}</a>` : escapeHtmlNote(url);
+            if (typeof marked === 'undefined' || typeof marked.use !== 'function') return;
+            marked.use({
+                gfm: true,
+                breaks: true,
+                renderer: {
+                    link(token) {
+                        const isObj = typeof token === 'object' && token !== null;
+                        const rawHref = isObj ? token.href : arguments[0];
+                        const rawTitle = isObj ? token.title : arguments[1];
+                        const innerHtml = (isObj && Array.isArray(token.tokens) && this.parser && typeof this.parser.parseInline === 'function')
+                            ? this.parser.parseInline(token.tokens)
+                            : escapeHtmlNote(isObj ? token.text : arguments[2]);
+                        const safeHref = sanitizeSafeUrl(rawHref || '', 'link') || '#';
+                        const titleAttr = rawTitle ? ` title="${escapeHtmlNote(rawTitle)}"` : '';
+                        return `<a href="${escapeHtmlNote(safeHref)}" target="_blank" rel="noopener noreferrer"${titleAttr}>${innerHtml || escapeHtmlNote(safeHref)}</a>`;
+                    },
+                    image(token) {
+                        const isObj = typeof token === 'object' && token !== null;
+                        const rawHref = isObj ? token.href : arguments[0];
+                        const rawTitle = isObj ? token.title : arguments[1];
+                        const rawAlt = isObj ? token.text : arguments[2];
+                        const safeSrc = sanitizeSafeUrl(rawHref || '', 'media');
+                        if (!safeSrc) return escapeHtmlNote(rawAlt || '');
+                        const titleAttr = rawTitle ? ` title="${escapeHtmlNote(rawTitle)}"` : '';
+                        return `<img src="${escapeHtmlNote(safeSrc)}" alt="${escapeHtmlNote(rawAlt || '')}" loading="lazy" decoding="async"${titleAttr}>`;
                     }
-                );
-                return `<p>${linked}</p>\n`;
-            };
-
-            marked.use({ renderer, breaks: true });
+                }
+            });
         })();
         
         function appData() {
@@ -2695,6 +2696,7 @@ body {
                     }
                     window.addEventListener('hihi-auth-changed', (e) => {
                         const detail = (e && e.detail) || {};
+                        const prevAuthed = this.isUnlocked || this.isAdminLoggedIn;
                         this.isAdminLoggedIn = !!detail.isAdmin;
                         if (detail.isAdmin) {
                             this.isUnlocked = true;
@@ -2708,7 +2710,13 @@ body {
                                 this.isUnlocked = false;
                                 this.showAddModal = false;
                                 this.showCatModal = false;
+                                this.notes = this.notes.filter(n => n && n.isPublic === true && !n.deletedAt);
+                                this.saveToLocal();
                             }
+                        }
+                        const nowAuthed = this.isUnlocked || this.isAdminLoggedIn;
+                        if (nowAuthed !== prevAuthed) {
+                            this.syncDataFromServer().then(() => this.cleanupTrash());
                         }
                         this.refreshIcons();
                     });
@@ -2746,8 +2754,7 @@ body {
                     this.$watch('currentPage', (val) => this.currentPageInput = val);
                     
                     this.refreshIcons();
-                    this.syncDataFromServer();
-                    this.cleanupTrash();
+                    this.syncDataFromServer().then(() => this.cleanupTrash());
                 },
 
                 // --- PAGINATION HELPERS ---
@@ -3145,6 +3152,7 @@ body {
 
                     const formData = new FormData();
                     formData.append('file', file);
+                    formData.append('isPublic', String(Boolean(this.newNote.isPublic)));
                     const authHeader = await this.getAuthHeaderValue();
                     
                     try {
@@ -3168,7 +3176,7 @@ body {
                     } catch (error) {
                         console.warn('Lỗi upload lên Worker /upload-file, thử fallback:', error);
                         
-                        // If image, try legacy ImgBB
+                        // If image, try legacy ImgBB, then Canvas WebP compression
                         if (file.type && file.type.startsWith('image/')) {
                             try {
                                 const imgUrl = await this.uploadImageToCloud(file);
@@ -3181,16 +3189,16 @@ body {
                             } catch (imgErr) {
                                 console.warn('ImgBB fallback failed:', imgErr);
                             }
+                            const compressedDataUrl = await this.compressImage(file);
+                            return {
+                                url: compressedDataUrl,
+                                fileName: file.name,
+                                fileType: 'image/webp',
+                                fileSize: compressedDataUrl.length
+                            };
                         }
                         
-                        // Fallback to local Base64
-                        const base64Url = await this.compressImage(file);
-                        return {
-                            url: base64Url,
-                            fileName: file.name,
-                            fileType: file.type,
-                            fileSize: file.size
-                        };
+                        throw new Error('Không thể tải tệp đính kèm lên Cloud. Vui lòng kiểm tra mạng hoặc dùng tab Dán Link Drive.');
                     }
                 },
 
@@ -3227,11 +3235,42 @@ body {
                 },
                 
                 async compressImage(file) {
-                   return new Promise((resolve) => {
-                       const reader = new FileReader();
-                       reader.onload = (e) => resolve(e.target.result); 
-                       reader.readAsDataURL(file);
-                   });
+                    if (!file || !file.type || !file.type.startsWith('image/')) {
+                        throw new Error('Chỉ hỗ trợ nén dự phòng cho tệp hình ảnh.');
+                    }
+                    return new Promise((resolve, reject) => {
+                        const reader = new FileReader();
+                        reader.onerror = () => reject(new Error('Không đọc được tệp ảnh'));
+                        reader.onload = (e) => {
+                            const img = new Image();
+                            img.onerror = () => reject(new Error('Định dạng ảnh không hợp lệ'));
+                            img.onload = () => {
+                                const maxDim = 1280;
+                                let w = img.naturalWidth || img.width || 800;
+                                let h = img.naturalHeight || img.height || 600;
+                                if (w > maxDim || h > maxDim) {
+                                    const scale = Math.min(maxDim / w, maxDim / h);
+                                    w = Math.round(w * scale);
+                                    h = Math.round(h * scale);
+                                }
+                                const canvas = document.createElement('canvas');
+                                canvas.width = w;
+                                canvas.height = h;
+                                const ctx = canvas.getContext('2d');
+                                ctx.drawImage(img, 0, 0, w, h);
+                                let out = canvas.toDataURL('image/webp', 0.78);
+                                if (!out || !out.startsWith('data:image/webp')) {
+                                    out = canvas.toDataURL('image/jpeg', 0.78);
+                                }
+                                if (out.length > 900 * 1024) {
+                                    out = canvas.toDataURL('image/jpeg', 0.55);
+                                }
+                                resolve(out);
+                            };
+                            img.src = e.target.result;
+                        };
+                        reader.readAsDataURL(file);
+                    });
                 },
 
                 // --- SYNC LOGIC (Updated) ---
@@ -3264,37 +3303,40 @@ body {
                     this.imgServerStatus = 'checking'; 
                     
                     try {
-                        const response = await fetch(`${SERVER_URL}/data`);
+                        const reqHeaders = {};
+                        if (this.isUnlocked || this.isAdminLoggedIn) {
+                            const authVal = await this.getAuthHeaderValue();
+                            if (authVal) reqHeaders['Authorization'] = authVal;
+                        }
+                        const response = await fetch(`${SERVER_URL}/data`, { headers: reqHeaders, cache: 'no-store' });
                         const data = await response.json();
                         
-                        if (data && data.notes) {
-                            const serverNotes = data.notes;
-                            let hasChanges = false;
-
-                            serverNotes.forEach(serverNote => {
-                                const localIndex = this.notes.findIndex(n => n.id === serverNote.id);
-                                if (localIndex === -1) {
-                                    this.notes.push(serverNote);
-                                    hasChanges = true;
-                                } else {
-                                    const localNote = this.notes[localIndex];
-                                    const serverTime = new Date(serverNote.updatedAt).getTime();
-                                    const localTime = new Date(localNote.updatedAt).getTime();
-                                    
-                                    if (serverTime > localTime) {
-                                        this.notes[localIndex] = serverNote;
-                                        hasChanges = true;
-                                    }
-                                }
-                            });
-                            
-                            if (data.categories) {
-                                this.categories = data.categories;
-                                hasChanges = true;
+                        if (data && Array.isArray(data.notes)) {
+                            // Nếu mật khẩu cũ trong localStorage không còn hợp lệ trên server thì tự khóa lại
+                            if (data.authenticated === false && this.userPassword && !this.isAdminLoggedIn) {
+                                this.userPassword = '';
+                                this.isUnlocked = false;
+                                localStorage.removeItem(KEY_AUTH);
                             }
 
-                            if (hasChanges) this.saveToLocal();
+                            const serverNotes = data.notes;
+                            const serverIds = new Set(serverNotes.map(n => n && n.id).filter(Boolean));
+                            // Chỉ giữ lại các bản nháp offline chưa từng sync lên server (_unsynced === true)
+                            const unsyncedDrafts = this.notes.filter(n => n && n._unsynced === true && !serverIds.has(n.id));
+                            const merged = serverNotes.map(sn => {
+                                const localDraft = this.notes.find(ln => ln && ln.id === sn.id && ln._unsynced === true);
+                                if (localDraft && new Date(localDraft.updatedAt).getTime() > new Date(sn.updatedAt).getTime()) {
+                                    return localDraft;
+                                }
+                                return sn;
+                            });
+                            this.notes = [...unsyncedDrafts, ...merged];
                             
+                            if (Array.isArray(data.categories)) {
+                                this.categories = data.categories;
+                            }
+
+                            this.saveToLocal();
                             this.syncStatus = 'synced';
                             this.syncStatusText = 'Đã đồng bộ';
                             this.imgServerStatus = 'online'; 
@@ -3350,17 +3392,9 @@ body {
                                 }
                             }
                         } catch (e) {
-                            console.warn("Upload lên cloud thất bại, chuyển sang lưu Base64:", e);
-                            const base64Data = await this.compressImage(this.selectedFile);
-                            finalFileUrl = base64Data;
-                            finalFileName = this.selectedFile.name;
-                            finalFileType = this.selectedFile.type;
-                            finalFileSize = this.selectedFile.size;
-                            if (this.detectFileCategory(finalFileType, finalFileName) === 'image') {
-                                finalImageUrl = base64Data;
-                            } else {
-                                finalImageUrl = null;
-                            }
+                            this.isLoading = false;
+                            this.showToast(e.message || "Tải tệp đính kèm thất bại!", "error");
+                            return;
                         }
                     }
 
@@ -3379,7 +3413,8 @@ body {
                         tags: (this.newNote.tagsInput || '').split(',').map(t => t.trim()).filter(t => t),
                         createdAt: this.isEditing ? (this.notes.find(n => n.id === this.currentEditId)?.createdAt || new Date().toISOString()) : new Date().toISOString(),
                         updatedAt: new Date().toISOString(),
-                        deletedAt: null 
+                        deletedAt: null,
+                        _unsynced: true
                     };
 
                     if (this.isEditing) {
@@ -3392,7 +3427,11 @@ body {
                     this.saveToLocal();
 
                     try {
-                        await this.fetchAPI('/note', 'POST', noteData);
+                        const cleanPayload = { ...noteData };
+                        delete cleanPayload._unsynced;
+                        await this.fetchAPI('/note', 'POST', cleanPayload);
+                        delete noteData._unsynced;
+                        this.saveToLocal();
                         this.syncStatus = 'synced';
                         this.showToast("Đã lưu và đồng bộ thành công!");
                     } catch (e) {
@@ -3473,11 +3512,11 @@ body {
                     if (askConfirm) this.showToast("Đã xóa vĩnh viễn");
 
                     try {
-                        await this.fetchAPI(`/note/${id}`, 'DELETE');
+                        await this.fetchAPI(`/note/${encodeURIComponent(id)}`, 'DELETE');
                     } catch (e) {}
                 },
 
-                cleanupTrash() {
+                async cleanupTrash() {
                     const thirtyDaysAgo = new Date();
                     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
                     
@@ -3486,7 +3525,12 @@ body {
                         const oldIds = new Set(oldNotes.map(n => n.id));
                         this.notes = this.notes.filter(n => !oldIds.has(n.id));
                         this.saveToLocal();
-                        console.log(`Auto cleaned ${oldNotes.length} expired trash notes without prompt`);
+                        if (this.isUnlocked || this.isAdminLoggedIn) {
+                            await Promise.allSettled(
+                                oldNotes.map(n => this.fetchAPI(`/note/${encodeURIComponent(n.id)}`, 'DELETE'))
+                            );
+                        }
+                        console.log(`Auto cleaned ${oldNotes.length} expired trash notes`);
                     }
                 },
 
@@ -3550,6 +3594,9 @@ body {
                                 this.isUnlocked = false;
                                 this.showReadModal = false;
                                 this.viewMode = 'active';
+                                // Xóa ngay ghi chú riêng tư & thùng rác khỏi bộ nhớ cục bộ khi khóa
+                                this.notes = this.notes.filter(n => n && n.isPublic === true && !n.deletedAt);
+                                this.saveToLocal();
                             }
                             this.refreshIcons();
                         }
@@ -3568,9 +3615,11 @@ body {
                                 this.isUnlocked = true;
                                 this.userPassword = pass;
                                 localStorage.setItem(KEY_AUTH, pass); 
-                                this.showToast("Mở khóa thành công!");
+                                await this.syncDataFromServer();
+                                await this.cleanupTrash();
+                                this.showToast("Mở khóa và đồng bộ ghi chú riêng tư thành công!");
                             } else {
-                                this.showToast("Sai mật khẩu!", "error");
+                                this.showToast(result.error || "Sai mật khẩu!", "error");
                             }
                         } catch (error) {
                             this.showToast("Lỗi kết nối server!", "error");

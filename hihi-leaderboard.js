@@ -102,46 +102,71 @@
     }
 
     try {
+      const hihiFields = [
+        'uid', 'displayName', 'name', 'photoURL',
+        'total_score', 'tuvung_score', 'chinhta_score', 'dich_score',
+        'streak', 'streak_days', 'week_score', 'month_score',
+        'week_tuvung', 'week_chinhta', 'week_dich',
+        'month_tuvung', 'month_chinhta', 'month_dich',
+        'weekKey', 'monthKey', 'monthly', 'wpm', 'acc'
+      ];
+      const legacyMask = [
+        'displayName', 'photoURL', 'score', 'score_en', 'score_id',
+        'score_week_en', 'score_week_id', 'score_month_en', 'score_month_id'
+      ].map(f => 'mask.fieldPaths=' + encodeURIComponent(f)).join('&');
+
       const [resHihi, resLegacy] = await Promise.allSettled([
-        fetch(`${FIRESTORE_BASE}/hihi_leaderboard`),
-        fetch(`${FIRESTORE_BASE}/leaderboard`)
+        fetch(`${FIRESTORE_BASE}:runQuery`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            structuredQuery: {
+              select: { fields: hihiFields.map(fieldPath => ({ fieldPath })) },
+              from: [{ collectionId: 'hihi_leaderboard' }],
+              orderBy: [{ field: { fieldPath: 'total_score' }, direction: 'DESCENDING' }],
+              limit: 300
+            }
+          })
+        }),
+        fetch(`${FIRESTORE_BASE}/leaderboard?pageSize=300&${legacyMask}`)
       ]);
 
       const userMap = new Map();
 
       if (resHihi.status === 'fulfilled' && resHihi.value.ok) {
-        const data = await resHihi.value.json();
-        if (data.documents) {
-          data.documents.forEach(doc => {
-            const u = parseFirestoreDoc(doc);
-            if (u.id) {
-              userMap.set(u.id, {
-                id: u.id,
-                uid: u.uid || u.id,
-                displayName: u.displayName || 'Học viên',
-                photoURL: sanitizePhotoUrl(u.photoURL),
-                total_score: Number(u.total_score || 0),
-                tuvung_score: Number(u.tuvung_score || 0),
-                chinhta_score: Number(u.chinhta_score || 0),
-                dich_score: Number(u.dich_score || 0),
-                streak: Number(u.streak || u.streak_days || 0),
-                week_score: Number(u.week_score || 0),
-                month_score: Number(u.month_score || 0),
-                week_tuvung: Number(u.week_tuvung || 0),
-                week_chinhta: Number(u.week_chinhta || 0),
-                week_dich: Number(u.week_dich || 0),
-                month_tuvung: Number(u.month_tuvung || 0),
-                month_chinhta: Number(u.month_chinhta || 0),
-                month_dich: Number(u.month_dich || 0),
-                weekKey: u.weekKey || '',
-                monthKey: u.monthKey || '',
-                monthly: u.monthly || {},
-                wpm: Number(u.wpm || 0),
-                acc: Number(u.acc || 0)
-              });
-            }
-          });
-        }
+        const rows = await resHihi.value.json();
+        const docs = Array.isArray(rows)
+          ? rows.map(r => r && r.document).filter(Boolean)
+          : (rows && Array.isArray(rows.documents) ? rows.documents : []);
+        docs.forEach(doc => {
+          const u = parseFirestoreDoc(doc);
+          if (u.id) {
+            userMap.set(u.id, {
+              id: u.id,
+              uid: u.uid || u.id,
+              displayName: u.displayName || u.name || 'Học viên',
+              photoURL: sanitizePhotoUrl(u.photoURL),
+              total_score: Number(u.total_score || 0),
+              tuvung_score: Number(u.tuvung_score || 0),
+              chinhta_score: Number(u.chinhta_score || 0),
+              dich_score: Number(u.dich_score || 0),
+              streak: Number(u.streak || u.streak_days || 0),
+              week_score: Number(u.week_score || 0),
+              month_score: Number(u.month_score || 0),
+              week_tuvung: Number(u.week_tuvung || 0),
+              week_chinhta: Number(u.week_chinhta || 0),
+              week_dich: Number(u.week_dich || 0),
+              month_tuvung: Number(u.month_tuvung || 0),
+              month_chinhta: Number(u.month_chinhta || 0),
+              month_dich: Number(u.month_dich || 0),
+              weekKey: u.weekKey || '',
+              monthKey: u.monthKey || '',
+              monthly: u.monthly || {},
+              wpm: Number(u.wpm || 0),
+              acc: Number(u.acc || 0)
+            });
+          }
+        });
       }
 
       if (resLegacy.status === 'fulfilled' && resLegacy.value.ok) {
