@@ -86,6 +86,7 @@ body {
   min-height: 100vh;
   padding-top: 0 !important;
   overflow-x: hidden;
+  overflow-x: clip;
   transition: background-color 0.2s ease, color 0.2s ease;
 }
 
@@ -419,9 +420,9 @@ body.dark-mode .phiquiz-bottom-nav {
 /* --- 5. NỘI DUNG CHÍNH (MAIN CONTAINER) --- */
 .phiquiz-main-container {
   width: 100%;
-  max-width: 1240px;
+  max-width: 1560px;
   margin: 0 auto;
-  padding: 24px 24px 56px 104px; /* Chừa 80px sidebar + 24px lề */
+  padding: 24px 24px 56px;
 }
 
 /* Hero Section */
@@ -434,8 +435,17 @@ body.dark-mode .phiquiz-bottom-nav {
 }
 @media (min-width: 1024px) {
   .phiquiz-hero {
-    grid-template-columns: minmax(0, 1fr) 20rem;
+    grid-template-columns: minmax(0, 1fr) 21rem;
     gap: 40px;
+  }
+}
+@media (min-width: 1440px) {
+  .phiquiz-hero {
+    grid-template-columns: minmax(0, 1fr) 24rem;
+    gap: 48px;
+  }
+  .phiquiz-hero p {
+    max-width: 48rem;
   }
 }
 .phiquiz-hero-badge {
@@ -527,12 +537,35 @@ body.dark-mode .phiquiz-bottom-nav {
 }
 @media (min-width: 640px) {
   .phiquiz-cards-grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-@media (min-width: 1280px) {
+@media (min-width: 1024px) {
   .phiquiz-cards-grid {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1024px) and (max-width: 1439px) {
+  .phiquiz-cards-grid > .phiquiz-card:last-child:nth-child(3n + 1) {
+    grid-column: 1 / -1;
+  }
+  .phiquiz-cards-grid > .phiquiz-card:last-child:nth-child(3n + 1) .phiquiz-card-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(240px, 1fr);
+    align-items: center;
+    gap: 16px 28px;
+  }
+  .phiquiz-cards-grid > .phiquiz-card:last-child:nth-child(3n + 1) .phiquiz-card-header { grid-column: 1; grid-row: 1; }
+  .phiquiz-cards-grid > .phiquiz-card:last-child:nth-child(3n + 1) .phiquiz-card-meta { grid-column: 1; grid-row: 2; }
+  .phiquiz-cards-grid > .phiquiz-card:last-child:nth-child(3n + 1) .phiquiz-progress-wrap { grid-column: 2; grid-row: 1; }
+  .phiquiz-cards-grid > .phiquiz-card:last-child:nth-child(3n + 1) .phiquiz-card-btn { grid-column: 2; grid-row: 2; }
+}
+@media (min-width: 1440px) {
+  .phiquiz-cards-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .phiquiz-cards-grid > .phiquiz-card:last-child:nth-child(4n + 3) {
+    grid-column: span 2;
   }
 }
 
@@ -1529,22 +1562,22 @@ select option {
    Mỗi ứng dụng có một dải màu & bản sắc riêng biệt, dễ dàng nhận diện tức thì
    ========================================================================== */
 
-/* 1. Dải màu nhận diện trên đỉnh cửa sổ trình duyệt (6px) */
+/* 1. Dải màu nhận diện trên đỉnh cửa sổ trình duyệt (4px) */
 .phiquiz-app-top-bar {
   position: fixed;
   top: 0;
   left: 0;
   right: 0;
-  height: 6px;
+  height: 4px;
   background-color: var(--app-accent, var(--color-cyan));
   border-bottom: 2px solid var(--color-ink);
-  z-index: 99999;
+  z-index: 950;
+  pointer-events: none;
 }
 
 /* 2. Thẻ nhận diện thương hiệu đầu trang (App Brand Banner) */
 .phiquiz-brand-banner {
-  width: 100%;
-  max-width: 1240px;
+  width: min(1512px, calc(100% - 32px));
   margin: 16px auto 24px auto;
   border: 2.5px solid var(--color-ink);
   border-radius: var(--radius-3xl);
@@ -1552,6 +1585,11 @@ select option {
   box-shadow: var(--shadow-hard);
   overflow: hidden;
   animation: rise .32s cubic-bezier(.22, 1, .36, 1) both;
+}
+@media (min-width: 1024px) {
+  .phiquiz-brand-banner {
+    width: min(1512px, calc(100% - 48px));
+  }
 }
 .phiquiz-brand-banner-strip {
   height: 14px;
@@ -1659,6 +1697,9 @@ select option {
   height: auto !important;
   box-sizing: border-box !important;
 }
+#hihi-global-nav > div {
+  max-width: 1560px !important;
+}
 @media (max-width: 639px) {
   #hihi-global-nav > div {
     padding: 8px 12px !important;
@@ -1748,7 +1789,7 @@ select option {
 .hihi-site-footer {
   margin: 40px auto 16px;
   padding: 18px 24px;
-  width: min(calc(100% - 24px), 1080px);
+  width: min(calc(100% - 32px), 1512px);
   box-sizing: border-box;
   border: 2.5px solid var(--color-ink, #1e293b);
   background: var(--color-surface, #ffffff);
@@ -1764,6 +1805,14 @@ select option {
   color: var(--color-ink, #1e293b);
   text-align: center;
 }
+@media (min-width: 1024px) {
+  .hihi-site-footer {
+    width: min(calc(100% - 48px), 1512px);
+  }
+}
+.phiquiz-main-container .hihi-site-footer {
+  width: 100%;
+}
 .hihi-heart-icon {
   display: inline-flex;
   align-items: center;
@@ -1773,6 +1822,29 @@ select option {
   color: #f43f5e;
   vertical-align: middle;
   transform-origin: center;
+}
+@media (min-width: 640px) {
+  #hihiUserDropdown.hihi-user-dropdown {
+    top: 72px;
+  }
+}
+@media (min-width: 768px) {
+  #hihiTopicPickerModal .hihi-suite-modal {
+    max-width: min(920px, 100%) !important;
+  }
+  #hihiAdminModal .hihi-suite-modal {
+    max-width: min(1080px, 100%) !important;
+  }
+  #hihiTopicListContainer {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    max-height: 55vh !important;
+    gap: 10px !important;
+  }
+}
+@media (min-width: 1120px) {
+  #hihiTopicListContainer {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
 }
 @media (prefers-reduced-motion: no-preference) {
   .hihi-heart-icon {

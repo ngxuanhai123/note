@@ -327,7 +327,7 @@
           display: none;
           align-items: center;
           justify-content: center;
-          z-index: 99999;
+          z-index: 1000002;
           padding: 16px;
         }
         .hihi-lb-modal-backdrop.active {
@@ -341,7 +341,7 @@
           border: 2.5px solid var(--color-ink, #1e1e1e);
           border-radius: 24px;
           width: 100%;
-          max-width: 700px;
+          max-width: min(920px, 100%);
           max-height: 90vh;
           display: flex;
           flex-direction: column;
