@@ -364,6 +364,52 @@ async function runTests() {
     recordResult('8. Khu vực mới & Chủ đề con (normalize, inline/$nextTick, sync lỗi & UI guards)', false, e.message);
   }
 
+  // Test 9: Thứ tự lớp z-index modal/toast & sticky header không bị che bởi thanh tiêu đề
+  try {
+    const fs = require('fs');
+    const path = require('path');
+    const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+
+    const getZ = (regex, label) => {
+      const m = html.match(regex);
+      if (!m) throw new Error(`Không tìm thấy z-index cho ${label}`);
+      return Number(m[1]);
+    };
+
+    const zRead = getZ(/x-show="showReadModal"[^>]*\bz-\[(\d+)\]/, 'showReadModal');
+    const zAdd = getZ(/x-show="showAddModal"[^>]*\bz-\[(\d+)\]/, 'showAddModal');
+    const zCat = getZ(/x-show="showCatModal"[^>]*\bz-\[(\d+)\]/, 'showCatModal');
+    const zLoad = getZ(/x-show="isLoading"[^>]*\bz-\[(\d+)\]/, 'isLoading');
+    const zToast = getZ(/\bz-\[(\d+)\][^\n>]*\bpointer-events-none[\s\S]{0,120}x-for="toast in toasts"/, 'toasts');
+
+    const zHierarchyOk =
+      zRead > 99999 &&
+      zAdd > zRead &&
+      zCat > zAdd &&
+      zLoad > zCat &&
+      zToast > zLoad;
+
+    const noLegacyLowZ =
+      !html.includes('showReadModal" x-cloak class="fixed inset-0 z-[60]') &&
+      !html.includes('z-[80]') &&
+      !html.includes('z-[100]') &&
+      !html.includes('z-[110]');
+
+    const stickySubHeaderOk =
+      html.includes('lg:sticky lg:top-[66px]') &&
+      html.includes('@mousedown.self="showReadModal = false"') &&
+      !html.includes('@click.away="showReadModal = false"');
+
+    const passed = zHierarchyOk && noLegacyLowZ && stickySubHeaderOk;
+    recordResult(
+      '9. Modal z-index vượt trên thanh tiêu đề & header không chồng lấp',
+      passed,
+      `zRead=${zRead}, zAdd=${zAdd}, zCat=${zCat}, zLoad=${zLoad}, zToast=${zToast}, noLegacy=${noLegacyLowZ}, stickyOk=${stickySubHeaderOk}`
+    );
+  } catch (e) {
+    recordResult('9. Modal z-index vượt trên thanh tiêu đề & header không chồng lấp', false, e.message);
+  }
+
   const passedCount = results.filter(r => r.passed).length;
   console.log('\n====================================================');
   console.log(`📊 KẾT QUẢ KIỂM THỬ: ${passedCount}/${results.length} bài test vượt qua`);

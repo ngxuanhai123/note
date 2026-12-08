@@ -1292,9 +1292,9 @@ body {
 
 
 
-    <div class="fixed top-24 right-6 z-[110] flex flex-col gap-3 pointer-events-none">
+    <div class="fixed top-4 sm:top-20 right-3 sm:right-6 z-[100050] flex flex-col gap-3 pointer-events-none max-w-[calc(100vw-1.5rem)]">
         <template x-for="toast in toasts" :key="toast.id">
-            <div class="pointer-events-auto bg-white dark:bg-slate-800 shadow-xl rounded-xl p-4 flex items-center gap-3 border-l-4 min-w-[300px] animate-slide-in"
+            <div class="pointer-events-auto bg-white dark:bg-slate-800 shadow-xl rounded-xl p-4 flex items-center gap-3 border-l-4 min-w-0 sm:min-w-[300px] animate-slide-in"
                  :class="toast.type === 'success' ? 'border-emerald-500' : 'border-red-500'">
                 <div class="p-2 rounded-full" :class="toast.type === 'success' ? 'bg-emerald-100 text-emerald-600' : 'bg-red-100 text-red-600'">
                     <i :data-lucide="toast.type === 'success' ? 'check' : 'alert-circle'" class="w-4 h-4"></i>
@@ -1307,24 +1307,24 @@ body {
         </template>
     </div>
 
-    <div x-show="isLoading" class="fixed inset-0 z-[100] bg-white/80 dark:bg-slate-950/80 flex items-center justify-center transition-opacity backdrop-blur-sm" x-transition>
+    <div x-show="isLoading" class="fixed inset-0 z-[100040] bg-white/80 dark:bg-slate-950/80 flex items-center justify-center transition-opacity backdrop-blur-sm" x-transition>
         <div class="flex flex-col items-center gap-4">
             <div class="loader"></div>
             <span class="text-xs font-bold text-slate-500 uppercase tracking-widest" x-text="loadingText">Đang xử lý...</span>
         </div>
     </div>
 
-    <header class="sticky top-0 z-50 w-full border-b border-teal-100 dark:border-slate-800 bg-white/80 dark:bg-slate-950/80 glass-effect supports-[backdrop-filter]:bg-white/60">
-        <div class="max-w-[1600px] mx-auto px-6 h-20 flex items-center justify-between gap-4">
+    <header class="relative z-40 lg:sticky lg:top-[66px] w-full border-b border-teal-100 dark:border-slate-800 bg-white/80 dark:bg-slate-950/80 glass-effect supports-[backdrop-filter]:bg-white/60">
+        <div class="max-w-[1600px] mx-auto px-3 sm:px-6 h-16 sm:h-20 flex items-center justify-between gap-2 sm:gap-4">
             
-            <div class="flex items-center gap-4 group cursor-pointer flex-shrink-0" @click="resetFilters()">
-                <div class="relative w-10 h-10 flex items-center justify-center">
+            <div class="flex items-center gap-2.5 sm:gap-4 group cursor-pointer min-w-0" @click="resetFilters()">
+                <div class="relative w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center flex-shrink-0">
                     <div class="absolute inset-0 bg-primary-500 blur-lg opacity-20 group-hover:opacity-40 transition-opacity rounded-full"></div>
                     <img src="./icons/icon.svg" alt="Laterano Notes Icon" width="38" height="38" class="relative z-10 rounded-xl shadow-sm">
                 </div>
-                <div>
-                    <h1 class="text-xl font-black tracking-tighter text-slate-900 dark:text-white leading-none">LATERANO<span class="text-primary-600">NOTE</span></h1>
-                    <span class="text-[9px] font-bold text-slate-400 uppercase tracking-[0.3em]">Kho lưu trữ cá nhân</span>
+                <div class="min-w-0">
+                    <h1 class="text-base sm:text-xl font-black tracking-tighter text-slate-900 dark:text-white leading-none truncate">LATERANO<span class="text-primary-600">NOTE</span></h1>
+                    <span class="text-[8px] sm:text-[9px] font-bold text-slate-400 uppercase tracking-[0.18em] sm:tracking-[0.3em] block truncate">Kho lưu trữ cá nhân</span>
                 </div>
             </div>
 
@@ -1337,8 +1337,8 @@ body {
                 </div>
             </div>
 
-            <div class="flex items-center gap-3 flex-shrink-0">
-                <div class="flex items-center mr-1 pr-3 gap-1.5" style="border-right:2px solid var(--color-surface3);">
+            <div class="flex items-center gap-1.5 sm:gap-3 flex-shrink-0">
+                <div class="flex items-center mr-0.5 sm:mr-1 pr-1.5 sm:pr-3 gap-1 sm:gap-1.5" style="border-right:2px solid var(--color-surface3);">
                     <button @click="exportData()" class="p-2 rounded-xl transition-colors" style="background:var(--color-surface);color:var(--color-ink);border:2px solid var(--color-ink);" title="Sao lưu (Export JSON)">
                         <i data-lucide="download" class="w-4 h-4"></i>
                     </button>
@@ -1365,9 +1365,9 @@ body {
         </div>
     </header>
 
-    <main class="max-w-[1600px] w-full mx-auto px-6 py-8 grid grid-cols-1 lg:grid-cols-12 gap-8 relative flex-1">
+    <main class="max-w-[1600px] w-full mx-auto px-3 sm:px-6 py-6 sm:py-8 grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 relative flex-1">
         
-        <aside class="lg:col-span-3 lg:sticky lg:top-28 lg:h-[calc(100vh-9rem)] lg:overflow-y-auto no-scrollbar flex flex-col gap-6 self-start">
+        <aside class="lg:col-span-3 lg:sticky lg:top-[158px] lg:h-[calc(100vh-11rem)] lg:overflow-y-auto no-scrollbar flex flex-col gap-6 self-start">
            
            <div class="p-6 rounded-[2rem] bg-gradient-to-br from-teal-800 to-teal-950 text-white shadow-2xl relative overflow-hidden group shrink-0">
                 <div class="absolute inset-0 opacity-10" :style="'background-color:' + currentThemeColor"></div>
@@ -1620,22 +1620,21 @@ body {
         </section>
     </main>
 
-    <div x-show="showReadModal" x-cloak class="fixed inset-0 z-[60] flex justify-center items-end sm:items-center sm:p-6 bg-slate-900/60 backdrop-blur-md">
-        <div @click.away="showReadModal = false" 
-             x-show="showReadModal"
+    <div x-show="showReadModal" x-cloak @mousedown.self="showReadModal = false" @keydown.escape.window="if (showReadModal) showReadModal = false" role="dialog" aria-modal="true" class="fixed inset-0 z-[100010] flex justify-center items-center p-2 sm:p-6 bg-slate-900/60 backdrop-blur-md">
+        <div x-show="showReadModal"
              x-transition:enter="transition ease-out duration-300"
              x-transition:enter-start="opacity-0 translate-y-10 scale-95"
              x-transition:enter-end="opacity-100 translate-y-0 scale-100"
-             class="bg-white dark:bg-[#0f172a] w-full max-w-5xl h-[95vh] sm:h-[90vh] rounded-t-[2rem] sm:rounded-[2.5rem] shadow-2xl flex flex-col overflow-hidden relative border border-slate-200 dark:border-slate-800">
+             class="bg-white dark:bg-[#0f172a] w-full max-w-5xl h-[92vh] max-h-[92dvh] sm:h-[90vh] sm:max-h-[90dvh] rounded-[1.75rem] sm:rounded-[2.5rem] shadow-2xl flex flex-col overflow-hidden relative border border-slate-200 dark:border-slate-800">
             
             <div class="relative flex-shrink-0 z-10 p-4 sm:px-6 flex justify-between items-center bg-white dark:bg-[#0f172a] border-b border-slate-100 dark:border-slate-800">
-                <button @click="showReadModal = false" class="p-2.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-full transition-colors flex items-center gap-2">
+                <button type="button" @click="showReadModal = false" class="p-2.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-full transition-colors flex items-center gap-2">
                     <i data-lucide="x" class="w-5 h-5 text-slate-600 dark:text-slate-300"></i>
                     <span class="text-xs font-bold text-slate-500 dark:text-slate-400 pr-2 hidden sm:inline">Đóng</span>
                 </button>
                 <template x-if="isUnlocked && selectedNote && viewMode === 'active'">
                      <div class="flex gap-2">
-                        <button @click="editNote(selectedNote); showReadModal=false" class="flex items-center gap-2 px-4 py-2 bg-blue-50 hover:bg-blue-100 text-blue-600 rounded-full font-bold text-xs transition-colors shadow-sm border border-blue-100">
+                        <button type="button" @click="editNote(selectedNote); showReadModal=false" class="flex items-center gap-2 px-4 py-2 bg-blue-50 hover:bg-blue-100 text-blue-600 rounded-full font-bold text-xs transition-colors shadow-sm border border-blue-100">
                             <i data-lucide="edit-3" class="w-4 h-4"></i>
                             <span>Chỉnh sửa</span>
                         </button>
@@ -1643,11 +1642,11 @@ body {
                 </template>
                 <template x-if="selectedNote && viewMode === 'trash'">
                      <div class="flex gap-2">
-                        <button @click="restoreNote(selectedNote.id); showReadModal=false" class="flex items-center gap-2 px-4 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-600 rounded-full font-bold text-xs transition-colors shadow-sm border border-emerald-100">
+                        <button type="button" @click="restoreNote(selectedNote.id); showReadModal=false" class="flex items-center gap-2 px-4 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-600 rounded-full font-bold text-xs transition-colors shadow-sm border border-emerald-100">
                             <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
                             <span>Khôi phục ghi chú</span>
                         </button>
-                        <button @click="hardDeleteNote(selectedNote.id); showReadModal=false" class="flex items-center gap-2 px-4 py-2 bg-red-50 hover:bg-red-100 text-red-600 rounded-full font-bold text-xs transition-colors shadow-sm border border-red-100">
+                        <button type="button" @click="hardDeleteNote(selectedNote.id); showReadModal=false" class="flex items-center gap-2 px-4 py-2 bg-red-50 hover:bg-red-100 text-red-600 rounded-full font-bold text-xs transition-colors shadow-sm border border-red-100">
                             <i data-lucide="x-circle" class="w-4 h-4"></i>
                             <span>Xóa vĩnh viễn</span>
                         </button>
@@ -1825,11 +1824,11 @@ body {
         </div>
     </div>
 
-    <div x-show="showAddModal" x-cloak @mousedown.self="showAddModal = false" @keydown.escape.window="if (showAddModal) { if (showInlineCatForm || showInlineSubForm) { showInlineCatForm = false; showInlineSubForm = false; } else { showAddModal = false; } }" class="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
-        <div class="bg-white dark:bg-slate-900 w-full max-w-4xl rounded-[2.5rem] shadow-2xl overflow-hidden border border-slate-200 dark:border-slate-800 max-h-[95vh] flex flex-col">
-            <div class="px-8 py-6 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center bg-slate-50/50 dark:bg-slate-900">
-                <h3 class="text-xl font-black text-slate-800 dark:text-white flex items-center gap-2" x-text="isEditing ? 'Cập nhật tri thức' : 'Gieo mầm tri thức mới'"></h3>
-                <button @click="showAddModal = false" class="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full transition"><i data-lucide="x" class="w-5 h-5"></i></button>
+    <div x-show="showAddModal" x-cloak @mousedown.self="showAddModal = false" @keydown.escape.window="if (showAddModal) { if (showInlineCatForm || showInlineSubForm) { showInlineCatForm = false; showInlineSubForm = false; } else { showAddModal = false; } }" role="dialog" aria-modal="true" class="fixed inset-0 z-[100020] flex items-center justify-center p-2 sm:p-4 bg-slate-950/80 backdrop-blur-md">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-4xl rounded-[1.75rem] sm:rounded-[2.5rem] shadow-2xl overflow-hidden border border-slate-200 dark:border-slate-800 max-h-[92dvh] sm:max-h-[90dvh] flex flex-col">
+            <div class="px-6 sm:px-8 py-5 sm:py-6 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center bg-slate-50/50 dark:bg-slate-900">
+                <h3 class="text-lg sm:text-xl font-black text-slate-800 dark:text-white flex items-center gap-2" x-text="isEditing ? 'Cập nhật tri thức' : 'Gieo mầm tri thức mới'"></h3>
+                <button type="button" @click="showAddModal = false" aria-label="Đóng cửa sổ" class="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full transition"><i data-lucide="x" class="w-5 h-5"></i></button>
             </div>
             
             <div class="p-8 space-y-6 overflow-y-auto custom-scrollbar">
@@ -2102,8 +2101,8 @@ body {
             </div>
 
             <div class="p-6 bg-slate-50 dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800 flex justify-end gap-4">
-                <button @click="showAddModal = false" class="px-6 py-3 font-bold text-slate-400 uppercase text-[10px] tracking-widest hover:text-slate-600 transition-colors">Hủy bỏ</button>
-                <button @click="saveNote()" class="bg-primary-600 hover:bg-primary-700 text-white px-10 py-3 rounded-xl font-black shadow-xl shadow-primary-500/20 transition-all hover:-translate-y-1 uppercase text-xs flex items-center gap-2">
+                <button type="button" @click="showAddModal = false" class="px-6 py-3 font-bold text-slate-400 uppercase text-[10px] tracking-widest hover:text-slate-600 transition-colors">Hủy bỏ</button>
+                <button type="button" @click="saveNote()" class="bg-primary-600 hover:bg-primary-700 text-white px-10 py-3 rounded-xl font-black shadow-xl shadow-primary-500/20 transition-all hover:-translate-y-1 uppercase text-xs flex items-center gap-2">
                     <i data-lucide="save" class="w-4 h-4"></i>
                     <span x-text="isLoading ? 'Đang lưu...' : 'Lưu trữ ghi chú'"></span>
                 </button>
@@ -2111,8 +2110,8 @@ body {
         </div>
     </div>
 
-    <div x-show="showCatModal" x-cloak @mousedown.self="showCatModal = false" @keydown.escape.window="if (showCatModal) showCatModal = false" role="dialog" aria-modal="true" aria-labelledby="cat-modal-title" class="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-slate-950/90 backdrop-blur-sm">
-        <div class="bg-white dark:bg-slate-900 w-full max-w-2xl rounded-[2.5rem] shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
+    <div x-show="showCatModal" x-cloak @mousedown.self="showCatModal = false" @keydown.escape.window="if (showCatModal) showCatModal = false" role="dialog" aria-modal="true" aria-labelledby="cat-modal-title" class="fixed inset-0 z-[100030] flex items-center justify-center p-2 sm:p-4 bg-slate-950/90 backdrop-blur-sm">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-2xl rounded-[1.75rem] sm:rounded-[2.5rem] shadow-2xl overflow-hidden flex flex-col max-h-[88dvh]">
             <div class="p-6 sm:p-8 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-4">
                 <h3 id="cat-modal-title" class="text-xl font-black text-slate-800 dark:text-white uppercase tracking-tight">Quản lý khu vực</h3>
                 <button type="button" @click="showCatModal = false" aria-label="Đóng quản lý khu vực"
