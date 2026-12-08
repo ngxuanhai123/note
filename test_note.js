@@ -204,10 +204,171 @@ async function runTests() {
     recordResult('7. Userscript Clipper (Shadow DOM, xác thực, HTML->Markdown & chặn XSS)', false, e.message);
   }
 
+  // Test 8: Tạo, chọn & chuẩn hóa Khu vực mới và Chủ đề con (note/index.html & luuhihi/worker.js)
+  try {
+    const fs = require('fs');
+    const path = require('path');
+    const vm = require('vm');
+
+    const noteHtmlPath = path.join(__dirname, 'index.html');
+    const workerPath = path.resolve(__dirname, '..', '..', 'cloudflare', 'luuhihi', 'worker.js');
+    const noteHtml = fs.readFileSync(noteHtmlPath, 'utf8');
+    const workerJs = fs.readFileSync(workerPath, 'utf8');
+
+    // 8a. Kiểm tra cú pháp toàn bộ inline <script> non-module
+    const scriptRegex = /<script(?![^>]*\bsrc=)(?![^>]*type\s*=\s*["']module["'])[^>]*>([\s\S]*?)<\/script>/gi;
+    let match;
+    let appScript = '';
+    let syntaxCount = 0;
+    while ((match = scriptRegex.exec(noteHtml)) !== null) {
+      const code = match[1];
+      if (code.trim()) {
+        new vm.Script(code, { filename: `note-inline-${syntaxCount}.js` });
+        syntaxCount++;
+        if (code.includes('function appData()')) appScript = code;
+      }
+    }
+    if (!appScript) throw new Error('Không tìm thấy function appData() trong index.html');
+
+    // 8b. Chạy giả lập appData() trong VM
+    const store = new Map();
+    const sandbox = {
+      console,
+      JSON,
+      Math,
+      Date,
+      Array,
+      Object,
+      Set,
+      Map,
+      RegExp,
+      Error,
+      Promise,
+      encodeURIComponent,
+      decodeURIComponent,
+      setTimeout,
+      clearTimeout,
+      confirm: () => true,
+      alert: () => {},
+      crypto: { randomUUID: () => 'cat-uuid-' + Math.random().toString(36).slice(2, 8) },
+      localStorage: {
+        getItem: (k) => (store.has(k) ? store.get(k) : null),
+        setItem: (k, v) => store.set(k, String(v)),
+        removeItem: (k) => store.delete(k),
+      },
+      marked: { use() {}, parse: (s) => s, Renderer: function () {} },
+      DOMPurify: { sanitize: (s) => s },
+      lucide: { createIcons() {} },
+      navigator: { clipboard: {} },
+      document: {
+        documentElement: { classList: { add() {}, remove() {}, toggle() {}, contains: () => false } },
+        getElementById: () => null,
+        addEventListener() {},
+      },
+      window: { addEventListener() {}, location: { reload() {} }, matchMedia: () => ({ matches: false }) },
+      fetch: async () => ({ ok: true, json: async () => ({}) }),
+    };
+    sandbox.globalThis = sandbox;
+    vm.createContext(sandbox);
+    vm.runInContext(appScript, sandbox);
+
+    const app = sandbox.appData();
+    const toasts = [];
+    const tickQueue = [];
+    app.showToast = (msg, type) => toasts.push({ msg, type });
+    app.refreshIcons = () => {};
+    app.$nextTick = (fn) => tickQueue.push(fn);
+
+    // Kiểm tra normalizeCategory xử lý subs undefined/trùng lặp/màu sai
+    const normCat = app.normalizeCategory({
+      id: 42,
+      name: '  🏥 Nội khoa  ',
+      color: 'not-a-color',
+      subs: ['Tim mạch', '  tim mạch  ', '', null, 'Hô hấp'],
+    });
+    const normOk =
+      normCat &&
+      normCat.id === '42' &&
+      normCat.name === '🏥 Nội khoa' &&
+      normCat.color === '#0d9488' &&
+      JSON.stringify(normCat.subs) === JSON.stringify(['Tim mạch', 'Hô hấp']);
+
+    // Giả lập thêm khu vực inline khi máy chủ lỗi -> vẫn lưu cục bộ, $nextTick chọn đúng & báo toast error
+    app.categories = [{ id: 'c1', name: 'Mặc định', color: '#0d9488', subs: undefined }];
+    app.resetNewNote();
+    const resetSafeOk = app.newNote.category === 'Mặc định' && app.newNote.subCategory === '';
+
+    app.fetchAPI = async () => {
+      throw new Error('Unauthorized 401');
+    };
+    app.inlineNewCatName = '  Da liễu  ';
+    app.inlineNewCatColor = '#2563eb';
+    const inlineCatAdded = await app.inlineAddCategory();
+    while (tickQueue.length) tickQueue.shift().call(app);
+    const addedCatObj = app.categories.find(c => c.name === 'Da liễu');
+    const inlineCatOk =
+      inlineCatAdded === true &&
+      addedCatObj &&
+      addedCatObj._unsynced === true &&
+      app.newNote.category === 'Da liễu' &&
+      app.syncStatus === 'error' &&
+      toasts.some(t => t.type === 'error' && t.msg.includes('chưa đồng bộ'));
+
+    // Giả lập thêm chủ đề con inline khi máy chủ thành công -> xóa _unsynced & $nextTick chọn đúng
+    app.fetchAPI = async (_path, _method, body) => ({ success: true, category: body });
+    app.inlineNewSubName = '  Viêm da  ';
+    const inlineSubAdded = await app.inlineAddSub();
+    while (tickQueue.length) tickQueue.shift().call(app);
+    const inlineDupSub = await (() => {
+      app.inlineNewSubName = 'viêm da';
+      return app.inlineAddSub();
+    })();
+    const updatedCatObj = app.categories.find(c => c.name === 'Da liễu');
+    const inlineSubOk =
+      inlineSubAdded === true &&
+      inlineDupSub === false &&
+      updatedCatObj &&
+      updatedCatObj._unsynced === undefined &&
+      updatedCatObj.subs.includes('Viêm da') &&
+      app.newNote.subCategory === 'Viêm da' &&
+      app.syncStatus === 'synced';
+
+    // Kiểm tra modal Quản lý khu vực (addCategory & addSubCategory)
+    app.newCatName = '  Ngoại khoa  ';
+    const modalCatAdded = await app.addCategory();
+    const modalCat = app.categories.find(c => c.name === 'Ngoại khoa');
+    const modalSubAdded = modalCat ? await app.addSubCategory(modalCat.id, '  Chấn thương  ') : false;
+    const modalOk = modalCatAdded === true && modalSubAdded === true && modalCat.subs.includes('Chấn thương');
+
+    // 8c. Kiểm tra HTML modal & Worker POST /category hardening
+    const uiGuardsOk =
+      noteHtml.includes('@mousedown.self="showAddModal = false"') &&
+      noteHtml.includes('@mousedown.self="showCatModal = false"') &&
+      !noteHtml.includes('@click.away="showAddModal = false"') &&
+      !noteHtml.includes('@click.away="showCatModal = false"') &&
+      noteHtml.includes('sm:col-span-2') &&
+      noteHtml.includes('!$event.isComposing') &&
+      !noteHtml.includes("getElementById('newsub-'");
+
+    const workerOk =
+      workerJs.includes('sanitizedCat') &&
+      workerJs.includes('return jsonResponse({ success: true, category: sanitizedCat });');
+
+    const passed = syntaxCount > 0 && normOk && resetSafeOk && inlineCatOk && inlineSubOk && modalOk && uiGuardsOk && workerOk;
+    recordResult(
+      '8. Khu vực mới & Chủ đề con (normalize, inline/$nextTick, sync lỗi & UI guards)',
+      passed,
+      `syntax=${syntaxCount}, normOk=${normOk}, resetSafe=${resetSafeOk}, inlineCat=${inlineCatOk}, inlineSub=${inlineSubOk}, modal=${modalOk}, ui=${uiGuardsOk}, worker=${workerOk}`
+    );
+  } catch (e) {
+    recordResult('8. Khu vực mới & Chủ đề con (normalize, inline/$nextTick, sync lỗi & UI guards)', false, e.message);
+  }
+
   const passedCount = results.filter(r => r.passed).length;
   console.log('\n====================================================');
   console.log(`📊 KẾT QUẢ KIỂM THỬ: ${passedCount}/${results.length} bài test vượt qua`);
   console.log('====================================================\n');
+  if (passedCount < results.length) process.exitCode = 1;
 }
 
 runTests();

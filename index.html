@@ -1825,8 +1825,8 @@ body {
         </div>
     </div>
 
-    <div x-show="showAddModal" x-cloak class="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
-        <div @click.away="showAddModal = false" class="bg-white dark:bg-slate-900 w-full max-w-4xl rounded-[2.5rem] shadow-2xl overflow-hidden border border-slate-200 dark:border-slate-800 max-h-[95vh] flex flex-col">
+    <div x-show="showAddModal" x-cloak @mousedown.self="showAddModal = false" @keydown.escape.window="if (showAddModal) { if (showInlineCatForm || showInlineSubForm) { showInlineCatForm = false; showInlineSubForm = false; } else { showAddModal = false; } }" class="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-4xl rounded-[2.5rem] shadow-2xl overflow-hidden border border-slate-200 dark:border-slate-800 max-h-[95vh] flex flex-col">
             <div class="px-8 py-6 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center bg-slate-50/50 dark:bg-slate-900">
                 <h3 class="text-xl font-black text-slate-800 dark:text-white flex items-center gap-2" x-text="isEditing ? 'Cập nhật tri thức' : 'Gieo mầm tri thức mới'"></h3>
                 <button @click="showAddModal = false" class="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full transition"><i data-lucide="x" class="w-5 h-5"></i></button>
@@ -1839,80 +1839,94 @@ body {
                             <label class="text-[10px] font-black uppercase text-slate-400 mb-2 block ml-1">Tiêu đề</label>
                             <input type="text" x-model="newNote.title" class="w-full bg-slate-50 dark:bg-slate-800 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 focus:border-primary-500 outline-none font-bold text-slate-800 dark:text-white transition-colors">
                         </div>
-                        <div class="grid grid-cols-2 gap-4">
-                            <div>
-                                <div class="flex items-center justify-between mb-2">
-                                    <label class="text-[10px] font-black uppercase text-slate-400 ml-1">Khu vực</label>
-                                    <button @click="showInlineCatForm = !showInlineCatForm; showInlineSubForm = false"
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div class="min-w-0">
+                                <div class="flex items-center justify-between gap-2 mb-2">
+                                    <label for="note-category-select" class="text-[10px] font-black uppercase text-slate-400 ml-1">Khu vực</label>
+                                    <button type="button" @click="showInlineCatForm = !showInlineCatForm; showInlineSubForm = false; if (showInlineCatForm) $nextTick(() => document.getElementById('inline-new-cat-name')?.focus())"
+                                        :aria-expanded="showInlineCatForm.toString()"
                                         :class="showInlineCatForm ? 'bg-primary-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'"
-                                        class="flex items-center gap-1 px-2 py-1 rounded-lg text-[9px] font-black uppercase transition-all hover:brightness-110"
+                                        class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[9px] font-black uppercase transition-all hover:brightness-110 shrink-0"
                                         title="Thêm khu vực mới">
                                         <i data-lucide="plus" class="w-3 h-3"></i> Thêm mới
                                     </button>
                                 </div>
                                 <div class="relative">
-                                    <select x-model="newNote.category" class="w-full bg-slate-50 dark:bg-slate-800 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 outline-none font-bold text-sm appearance-none cursor-pointer">
+                                    <select id="note-category-select" x-model="newNote.category" class="w-full bg-slate-50 dark:bg-slate-800 p-4 pr-10 rounded-2xl border border-slate-200 dark:border-slate-700 outline-none font-bold text-sm appearance-none cursor-pointer">
+                                        <option value="" x-show="categories.length === 0">-- Chưa có khu vực --</option>
                                         <template x-for="cat in categories" :key="cat.id">
-                                            <option :value="cat.name" x-text="cat.name"></option>
+                                            <option :value="cat.name" :selected="cat.name === newNote.category" x-text="cat.name"></option>
                                         </template>
                                     </select>
                                     <i data-lucide="chevron-down" class="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none"></i>
                                 </div>
-                                <!-- Inline form: Thêm khu vực mới -->
-                                <div x-show="showInlineCatForm" x-cloak
-                                    x-transition:enter="transition ease-out duration-150"
-                                    x-transition:enter-start="opacity-0 -translate-y-1"
-                                    x-transition:enter-end="opacity-100 translate-y-0"
-                                    class="mt-2 p-3 bg-primary-50 dark:bg-primary-950/30 border border-primary-200 dark:border-primary-900 rounded-xl space-y-2">
-                                    <p class="text-[9px] font-black uppercase text-primary-600 dark:text-primary-400">Khu vực mới</p>
-                                    <div class="flex gap-2">
-                                        <input type="text" x-model="inlineNewCatName"
-                                            @keyup.enter="inlineAddCategory()"
-                                            placeholder="Tên khu vực (vd: 🏥 Nội khoa)"
-                                            class="flex-1 bg-white dark:bg-slate-800 p-2 px-3 rounded-lg border border-slate-200 dark:border-slate-700 outline-none font-bold text-xs focus:border-primary-400">
-                                        <input type="color" x-model="inlineNewCatColor"
-                                            class="w-9 h-9 p-1 bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700 cursor-pointer">
-                                        <button @click="inlineAddCategory()"
-                                            class="bg-primary-600 hover:bg-primary-700 text-white px-3 rounded-lg text-[9px] font-black uppercase shadow-sm transition-colors">OK</button>
-                                        <button @click="showInlineCatForm = false"
-                                            class="text-slate-400 hover:text-slate-600 px-2 rounded-lg text-[9px] font-bold">✕</button>
-                                    </div>
-                                </div>
                             </div>
-                            <div>
-                                <div class="flex items-center justify-between mb-2">
-                                    <label class="text-[10px] font-black uppercase text-slate-400 ml-1">Chủ đề con</label>
-                                    <button @click="showInlineSubForm = !showInlineSubForm; showInlineCatForm = false"
+                            <div class="min-w-0">
+                                <div class="flex items-center justify-between gap-2 mb-2">
+                                    <label for="note-subcategory-select" class="text-[10px] font-black uppercase text-slate-400 ml-1">Chủ đề con</label>
+                                    <button type="button" @click="if (!newNote.category) { showToast('Vui lòng chọn hoặc tạo khu vực trước!', 'error'); return; } showInlineSubForm = !showInlineSubForm; showInlineCatForm = false; if (showInlineSubForm) $nextTick(() => document.getElementById('inline-new-sub-name')?.focus())"
+                                        :aria-expanded="showInlineSubForm.toString()"
                                         :class="showInlineSubForm ? 'bg-primary-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'"
-                                        class="flex items-center gap-1 px-2 py-1 rounded-lg text-[9px] font-black uppercase transition-all hover:brightness-110"
+                                        class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[9px] font-black uppercase transition-all hover:brightness-110 shrink-0"
                                         title="Thêm chủ đề con mới">
                                         <i data-lucide="plus" class="w-3 h-3"></i> Thêm mới
                                     </button>
                                 </div>
                                 <div class="relative">
-                                    <select x-model="newNote.subCategory" class="w-full bg-slate-50 dark:bg-slate-800 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 outline-none font-bold text-sm appearance-none cursor-pointer">
+                                    <select id="note-subcategory-select" x-model="newNote.subCategory" class="w-full bg-slate-50 dark:bg-slate-800 p-4 pr-10 rounded-2xl border border-slate-200 dark:border-slate-700 outline-none font-bold text-sm appearance-none cursor-pointer">
+                                        <option value="">-- Không chọn chủ đề con --</option>
                                         <template x-for="sub in getAvailableSubs(newNote.category)" :key="sub">
-                                            <option :value="sub" x-text="sub"></option>
+                                            <option :value="sub" :selected="sub === newNote.subCategory" x-text="sub"></option>
                                         </template>
                                     </select>
                                     <i data-lucide="chevron-down" class="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none"></i>
                                 </div>
-                                <!-- Inline form: Thêm chủ đề con -->
-                                <div x-show="showInlineSubForm" x-cloak
-                                    x-transition:enter="transition ease-out duration-150"
-                                    x-transition:enter-start="opacity-0 -translate-y-1"
-                                    x-transition:enter-end="opacity-100 translate-y-0"
-                                    class="mt-2 p-3 bg-primary-50 dark:bg-primary-950/30 border border-primary-200 dark:border-primary-900 rounded-xl space-y-2">
-                                    <p class="text-[9px] font-black uppercase text-primary-600 dark:text-primary-400">Chủ đề con mới</p>
-                                    <div class="flex gap-2">
-                                        <input type="text" x-model="inlineNewSubName"
-                                            @keyup.enter="inlineAddSub()"
-                                            placeholder="Tên chủ đề con..."
-                                            class="flex-1 bg-white dark:bg-slate-800 p-2 px-3 rounded-lg border border-slate-200 dark:border-slate-700 outline-none font-bold text-xs focus:border-primary-400">
-                                        <button @click="inlineAddSub()"
-                                            class="bg-primary-600 hover:bg-primary-700 text-white px-3 rounded-lg text-[9px] font-black uppercase shadow-sm transition-colors">OK</button>
-                                        <button @click="showInlineSubForm = false"
-                                            class="text-slate-400 hover:text-slate-600 px-2 rounded-lg text-[9px] font-bold">✕</button>
+                            </div>
+
+                            <!-- Inline form full-width: Thêm khu vực mới -->
+                            <div x-show="showInlineCatForm" x-cloak
+                                x-transition:enter="transition ease-out duration-150"
+                                x-transition:enter-start="opacity-0 -translate-y-1"
+                                x-transition:enter-end="opacity-100 translate-y-0"
+                                class="sm:col-span-2 p-3.5 bg-primary-50 dark:bg-primary-950/30 border border-primary-200 dark:border-primary-900 rounded-2xl space-y-2.5">
+                                <label for="inline-new-cat-name" class="block text-[10px] font-black uppercase text-primary-600 dark:text-primary-400">Khu vực mới</label>
+                                <div class="flex flex-wrap sm:flex-nowrap items-center gap-2">
+                                    <input id="inline-new-cat-name" type="text" x-model="inlineNewCatName"
+                                        autocorrect="off"
+                                        @keydown.enter.prevent="if (!$event.isComposing) inlineAddCategory()"
+                                        placeholder="Tên khu vực (vd: 🏥 Nội khoa)"
+                                        class="flex-1 min-w-0 bg-white dark:bg-slate-800 p-2.5 px-3 rounded-xl border border-slate-200 dark:border-slate-700 outline-none font-bold text-xs focus:border-primary-400">
+                                    <div class="flex items-center gap-2 shrink-0">
+                                        <input type="color" x-model="inlineNewCatColor" aria-label="Chọn màu khu vực mới"
+                                            class="w-10 h-10 p-1 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 cursor-pointer shrink-0">
+                                        <button type="button" @click="inlineAddCategory()"
+                                            class="bg-primary-600 hover:bg-primary-700 text-white px-4 h-10 rounded-xl text-[10px] font-black uppercase shadow-sm transition-colors shrink-0">OK</button>
+                                        <button type="button" @click="showInlineCatForm = false" aria-label="Đóng form thêm khu vực"
+                                            class="text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 px-2.5 h-10 rounded-xl text-xs font-bold shrink-0">✕</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Inline form full-width: Thêm chủ đề con -->
+                            <div x-show="showInlineSubForm" x-cloak
+                                x-transition:enter="transition ease-out duration-150"
+                                x-transition:enter-start="opacity-0 -translate-y-1"
+                                x-transition:enter-end="opacity-100 translate-y-0"
+                                class="sm:col-span-2 p-3.5 bg-primary-50 dark:bg-primary-950/30 border border-primary-200 dark:border-primary-900 rounded-2xl space-y-2.5">
+                                <label for="inline-new-sub-name" class="block text-[10px] font-black uppercase text-primary-600 dark:text-primary-400">
+                                    Chủ đề con mới trong <span class="underline" x-text="newNote.category || '...'"></span>
+                                </label>
+                                <div class="flex flex-wrap sm:flex-nowrap items-center gap-2">
+                                    <input id="inline-new-sub-name" type="text" x-model="inlineNewSubName"
+                                        autocorrect="off"
+                                        @keydown.enter.prevent="if (!$event.isComposing) inlineAddSub()"
+                                        placeholder="Tên chủ đề con..."
+                                        class="flex-1 min-w-0 bg-white dark:bg-slate-800 p-2.5 px-3 rounded-xl border border-slate-200 dark:border-slate-700 outline-none font-bold text-xs focus:border-primary-400">
+                                    <div class="flex items-center gap-2 shrink-0">
+                                        <button type="button" @click="inlineAddSub()"
+                                            class="bg-primary-600 hover:bg-primary-700 text-white px-4 h-10 rounded-xl text-[10px] font-black uppercase shadow-sm transition-colors shrink-0">OK</button>
+                                        <button type="button" @click="showInlineSubForm = false" aria-label="Đóng form thêm chủ đề con"
+                                            class="text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 px-2.5 h-10 rounded-xl text-xs font-bold shrink-0">✕</button>
                                     </div>
                                 </div>
                             </div>
@@ -2097,47 +2111,59 @@ body {
         </div>
     </div>
 
-    <div x-show="showCatModal" x-cloak class="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-slate-950/90 backdrop-blur-sm">
-        <div @click.away="showCatModal = false" class="bg-white dark:bg-slate-900 w-full max-w-2xl rounded-[2.5rem] shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
-            <div class="p-8 border-b border-slate-100 dark:border-slate-800">
-                <h3 class="text-xl font-black text-slate-800 dark:text-white uppercase tracking-tight">Quản lý khu vực</h3>
+    <div x-show="showCatModal" x-cloak @mousedown.self="showCatModal = false" @keydown.escape.window="if (showCatModal) showCatModal = false" role="dialog" aria-modal="true" aria-labelledby="cat-modal-title" class="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-slate-950/90 backdrop-blur-sm">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-2xl rounded-[2.5rem] shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
+            <div class="p-6 sm:p-8 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-4">
+                <h3 id="cat-modal-title" class="text-xl font-black text-slate-800 dark:text-white uppercase tracking-tight">Quản lý khu vực</h3>
+                <button type="button" @click="showCatModal = false" aria-label="Đóng quản lý khu vực"
+                    class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-800 dark:hover:text-white flex items-center justify-center font-bold transition-colors shrink-0">✕</button>
             </div>
             
-            <div class="p-8 overflow-y-auto space-y-6 custom-scrollbar">
-                <div class="bg-slate-50 dark:bg-slate-800/50 p-6 rounded-[2rem] space-y-4 border border-slate-100 dark:border-slate-800">
-                    <label class="text-[10px] font-black uppercase text-primary-600 block">Thêm khu vực mới</label>
-                    <div class="flex gap-3">
-                        <input type="text" x-model="newCatName" placeholder="Tên khu vực (vd: 🏥 Nội khoa)" class="flex-1 bg-white dark:bg-slate-800 p-3 rounded-xl border border-slate-200 dark:border-slate-700 outline-none font-bold text-sm">
-                        <input type="color" x-model="newCatColor" class="w-12 h-12 p-1 bg-white dark:bg-slate-800 rounded-xl border-none cursor-pointer">
-                        <button @click="addCategory()" class="bg-primary-600 text-white px-6 rounded-xl font-black text-[10px] uppercase text-white shadow-lg shadow-primary-500/20">Thêm</button>
+            <div class="p-6 sm:p-8 overflow-y-auto space-y-6 custom-scrollbar">
+                <div class="bg-slate-50 dark:bg-slate-800/50 p-5 sm:p-6 rounded-[2rem] space-y-3 border border-slate-100 dark:border-slate-800">
+                    <label for="modal-new-cat-name" class="text-[10px] font-black uppercase text-primary-600 block">Thêm khu vực mới</label>
+                    <div class="flex flex-wrap sm:flex-nowrap items-center gap-3">
+                        <input id="modal-new-cat-name" type="text" x-model="newCatName" autocorrect="off" @keydown.enter.prevent="if (!$event.isComposing) addCategory()" placeholder="Tên khu vực (vd: 🏥 Nội khoa)" class="flex-1 min-w-0 bg-white dark:bg-slate-800 p-3 rounded-xl border border-slate-200 dark:border-slate-700 outline-none font-bold text-sm">
+                        <div class="flex items-center gap-2 shrink-0">
+                            <input type="color" x-model="newCatColor" aria-label="Chọn màu khu vực" class="w-11 h-11 p-1 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 cursor-pointer shrink-0">
+                            <button type="button" @click="addCategory()" class="bg-primary-600 hover:bg-primary-700 text-white px-6 h-11 rounded-xl font-black text-[10px] uppercase shadow-lg shadow-primary-500/20 transition-colors shrink-0">Thêm</button>
+                        </div>
                     </div>
                 </div>
 
                 <div class="space-y-4">
+                    <div x-show="categories.length === 0" class="text-center py-8 text-xs font-bold text-slate-400">
+                        Chưa có khu vực nào. Hãy thêm khu vực mới ở phía trên.
+                    </div>
                     <template x-for="cat in categories" :key="cat.id">
-                        <div class="border border-slate-100 dark:border-slate-800 rounded-2xl p-5 hover:border-primary-500/30 transition-colors bg-white dark:bg-slate-900">
-                            <div class="flex items-center justify-between mb-4">
-                                <div class="flex items-center gap-3">
-                                    <div class="w-4 h-4 rounded-full shadow-sm" :style="'background-color:' + cat.color"></div>
-                                    <span class="font-black text-slate-800 dark:text-white" x-text="cat.name"></span>
+                        <div x-data="{ subInput: '' }" class="border border-slate-100 dark:border-slate-800 rounded-2xl p-5 hover:border-primary-500/30 transition-colors bg-white dark:bg-slate-900">
+                            <div class="flex items-center justify-between gap-3 mb-4">
+                                <div class="flex items-center gap-3 min-w-0">
+                                    <div class="w-4 h-4 rounded-full shadow-sm shrink-0" :style="'background-color:' + cat.color"></div>
+                                    <span class="font-black text-slate-800 dark:text-white truncate" x-text="cat.name"></span>
+                                    <span x-show="cat._unsynced" class="text-[9px] font-black uppercase px-2 py-0.5 rounded bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300 shrink-0">Chờ đồng bộ</span>
                                 </div>
-                                <button @click="deleteCategory(cat.id)" class="text-slate-300 hover:text-red-500 p-2 hover:bg-red-50 rounded-lg transition-colors"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                                <button type="button" @click="deleteCategory(cat.id)" aria-label="Xóa khu vực" class="text-slate-400 hover:text-red-500 p-2 hover:bg-red-50 rounded-lg transition-colors shrink-0"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
                             </div>
                             
-                            <div class="ml-7 space-y-2">
+                            <div class="ml-0 sm:ml-7 space-y-3">
                                 <div class="flex flex-wrap gap-2">
-                                    <template x-for="(sub, index) in cat.subs" :key="index">
+                                    <template x-for="sub in (Array.isArray(cat.subs) ? cat.subs : [])" :key="sub">
                                         <div class="flex items-center gap-2 bg-slate-100 dark:bg-slate-800 py-1.5 px-3 rounded-lg border border-slate-200 dark:border-slate-700">
                                             <span class="text-[10px] font-bold" x-text="sub"></span>
-                                            <button @click="deleteSubCategory(cat.id, sub)" class="text-slate-400 hover:text-red-500"><i data-lucide="x" class="w-3 h-3"></i></button>
+                                            <button type="button" @click="deleteSubCategory(cat.id, sub)" aria-label="Xóa chủ đề con" class="text-slate-400 hover:text-red-500 p-0.5"><i data-lucide="x" class="w-3 h-3"></i></button>
                                         </div>
                                     </template>
+                                    <span x-show="!cat.subs || cat.subs.length === 0" class="text-[10px] font-semibold text-slate-400 italic">Chưa có chủ đề con</span>
                                 </div>
                                 
-                                <div class="flex gap-2 mt-4">
-                                    <input type="text" :id="'newsub-'+cat.id" placeholder="Thêm chủ đề con..." class="flex-1 bg-slate-50 dark:bg-slate-950 p-2 px-4 rounded-xl border border-slate-200 dark:border-slate-800 text-[10px] outline-none font-bold">
-                                    <button @click="addSubCategory(cat.id, document.getElementById('newsub-'+cat.id).value); document.getElementById('newsub-'+cat.id).value=''" 
-                                        class="bg-slate-800 hover:bg-slate-700 text-white px-4 rounded-xl text-[9px] font-black uppercase text-white transition-colors">Thêm</button>
+                                <div class="flex flex-wrap sm:flex-nowrap gap-2 pt-1">
+                                    <input type="text" x-model="subInput" autocorrect="off"
+                                        @keydown.enter.prevent="if (!$event.isComposing) addSubCategory(cat.id, subInput).then(ok => { if (ok) subInput = ''; })"
+                                        placeholder="Thêm chủ đề con..."
+                                        class="flex-1 min-w-0 bg-slate-50 dark:bg-slate-950 p-2.5 px-4 rounded-xl border border-slate-200 dark:border-slate-800 text-[11px] outline-none font-bold">
+                                    <button type="button" @click="addSubCategory(cat.id, subInput).then(ok => { if (ok) subInput = ''; })"
+                                        class="bg-slate-800 hover:bg-slate-700 text-white px-4 py-2 rounded-xl text-[10px] font-black uppercase transition-colors shrink-0">Thêm</button>
                                 </div>
                             </div>
                         </div>
@@ -2146,7 +2172,7 @@ body {
             </div>
             
             <div class="p-6 border-t border-slate-100 dark:border-slate-800">
-                 <button @click="showCatModal = false" class="w-full py-4 bg-slate-100 dark:bg-slate-800 rounded-2xl font-black text-slate-500 text-[10px] uppercase tracking-widest hover:bg-primary-600 hover:text-white transition-all">Hoàn tất</button>
+                 <button type="button" @click="showCatModal = false" class="w-full py-4 bg-slate-100 dark:bg-slate-800 rounded-2xl font-black text-slate-500 text-[10px] uppercase tracking-widest hover:bg-primary-600 hover:text-white transition-all">Hoàn tất</button>
             </div>
         </div>
     </div>
@@ -2737,8 +2763,13 @@ body {
                     
                     this.$watch('newNote.category', val => {
                         const cat = this.categories.find(c => c.name === val);
-                        if(cat && !this.isEditing) {
-                             this.newNote.subCategory = (cat.subs.length > 0) ? cat.subs[0] : '';
+                        if (!cat) {
+                            this.newNote.subCategory = '';
+                            return;
+                        }
+                        const subs = Array.isArray(cat.subs) ? cat.subs : [];
+                        if (!this.isEditing || (this.newNote.subCategory && !subs.includes(this.newNote.subCategory))) {
+                            this.newNote.subCategory = subs.length > 0 ? subs[0] : '';
                         }
                     });
                     
@@ -2844,12 +2875,61 @@ body {
                     this.refreshIcons();
                 },
 
+                generateSafeId(prefix = 'cat') {
+                    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+                        return crypto.randomUUID();
+                    }
+                    return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+                },
+                normalizeCategory(cat) {
+                    if (!cat || typeof cat !== 'object') return null;
+                    const name = typeof cat.name === 'string' ? cat.name.trim() : '';
+                    if (!name) return null;
+                    const id = (cat.id !== undefined && cat.id !== null && String(cat.id).trim())
+                        ? String(cat.id).trim()
+                        : this.generateSafeId('cat');
+                    const rawColor = typeof cat.color === 'string' ? cat.color.trim() : '';
+                    const color = /^#([0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(rawColor) ? rawColor : '#0d9488';
+                    const seenSubs = new Set();
+                    const subs = [];
+                    if (Array.isArray(cat.subs)) {
+                        for (const s of cat.subs) {
+                            if (typeof s !== 'string') continue;
+                            const trimmed = s.trim();
+                            if (!trimmed) continue;
+                            const key = trimmed.toLowerCase();
+                            if (!seenSubs.has(key)) {
+                                seenSubs.add(key);
+                                subs.push(trimmed);
+                            }
+                        }
+                    }
+                    const normalized = { id, name, color, subs };
+                    if (cat._unsynced) normalized._unsynced = true;
+                    return normalized;
+                },
+                normalizeCategoriesList(list) {
+                    if (!Array.isArray(list)) return [];
+                    const result = [];
+                    const seenIds = new Set();
+                    const seenNames = new Set();
+                    for (const item of list) {
+                        const norm = this.normalizeCategory(item);
+                        if (!norm) continue;
+                        const nameKey = norm.name.toLowerCase();
+                        if (seenIds.has(norm.id) || seenNames.has(nameKey)) continue;
+                        seenIds.add(norm.id);
+                        seenNames.add(nameKey);
+                        result.push(norm);
+                    }
+                    return result;
+                },
                 loadLocalData() {
                     try {
                         const localNotes = localStorage.getItem(KEY_NOTES);
                         const localCats = localStorage.getItem(KEY_CATS);
                         if (localNotes) this.notes = JSON.parse(localNotes);
-                        if (localCats) this.categories = JSON.parse(localCats);
+                        if (localCats) this.categories = this.normalizeCategoriesList(JSON.parse(localCats));
                         this.refreshIcons();
                     } catch (e) {
                         console.error("Lỗi đọc LocalStorage", e);
@@ -3333,7 +3413,26 @@ body {
                             this.notes = [...unsyncedDrafts, ...merged];
                             
                             if (Array.isArray(data.categories)) {
-                                this.categories = data.categories;
+                                const serverCats = this.normalizeCategoriesList(data.categories);
+                                const unsyncedLocal = this.normalizeCategoriesList(this.categories).filter(c => c._unsynced);
+                                const merged = [...serverCats];
+                                for (const localCat of unsyncedLocal) {
+                                    const idx = merged.findIndex(s => s.id === localCat.id || s.name.toLowerCase() === localCat.name.toLowerCase());
+                                    if (idx !== -1) {
+                                        const combined = this.normalizeCategory({
+                                            ...merged[idx],
+                                            subs: [...merged[idx].subs, ...localCat.subs],
+                                            _unsynced: true,
+                                        });
+                                        if (combined) merged[idx] = combined;
+                                    } else {
+                                        merged.push(localCat);
+                                    }
+                                }
+                                this.categories = merged;
+                                if (this.isUnlocked && unsyncedLocal.length > 0) {
+                                    this.retryUnsyncedCategories();
+                                }
                             }
 
                             this.saveToLocal();
@@ -3562,7 +3661,7 @@ body {
                             if (data.notes && Array.isArray(data.notes)) {
                                 if(confirm(`Tìm thấy ${data.notes.length} ghi chú trong file backup. Bạn có muốn nhập vào không?`)) {
                                     this.notes = data.notes;
-                                    if(data.categories) this.categories = data.categories;
+                                    if (Array.isArray(data.categories)) this.categories = this.normalizeCategoriesList(data.categories);
                                     this.saveToLocal();
                                     this.showToast("Khôi phục dữ liệu thành công!");
                                     setTimeout(() => window.location.reload(), 1000);
@@ -3629,77 +3728,194 @@ body {
                     }
                 },
                 
-                async addCategory() {
-                    if (this.newCatName && !this.categories.find(c => c.name === this.newCatName)) {
-                        const newCat = { id: crypto.randomUUID(), name: this.newCatName, color: this.newCatColor, subs: [] };
-                        this.categories.push(newCat);
+                buildCategoryPayload(cat) {
+                    const norm = this.normalizeCategory(cat);
+                    if (!norm) return null;
+                    return { id: norm.id, name: norm.name, color: norm.color, subs: [...norm.subs] };
+                },
+                async persistCategoryToServer(cat, successMsg = '') {
+                    const payload = this.buildCategoryPayload(cat);
+                    if (!payload) return false;
+                    try {
+                        const res = await this.fetchAPI('/category', 'POST', payload);
+                        const confirmed = this.normalizeCategory((res && res.category) || payload);
+                        if (confirmed) {
+                            delete confirmed._unsynced;
+                            const idx = this.categories.findIndex(c => c.id === payload.id);
+                            if (idx !== -1) this.categories.splice(idx, 1, confirmed);
+                        } else {
+                            delete cat._unsynced;
+                        }
                         this.saveToLocal();
-                        this.newCatName = '';
-                        try { await this.fetchAPI('/category', 'POST', newCat); } catch(e) {}
+                        this.syncStatus = 'synced';
+                        if (successMsg) this.showToast(successMsg, 'success');
+                        return true;
+                    } catch (e) {
+                        cat._unsynced = true;
+                        this.saveToLocal();
+                        this.syncStatus = 'error';
+                        const errDetail = e && e.message ? e.message : 'Lỗi kết nối máy chủ';
+                        this.showToast(`Đã lưu cục bộ, chưa đồng bộ được lên máy chủ: ${errDetail}`, 'error');
+                        return false;
                     }
+                },
+                async retryUnsyncedCategories() {
+                    const pending = this.categories.filter(c => c && c._unsynced);
+                    for (const cat of pending) {
+                        await this.persistCategoryToServer(cat, '');
+                    }
+                },
+                async addCategory() {
+                    const name = (this.newCatName || '').trim();
+                    if (!name) {
+                        this.showToast('Vui lòng nhập tên khu vực!', 'error');
+                        return false;
+                    }
+                    if (this.categories.some(c => c.name.toLowerCase() === name.toLowerCase())) {
+                        this.showToast('Khu vực này đã tồn tại!', 'error');
+                        return false;
+                    }
+                    const newCat = this.normalizeCategory({
+                        id: this.generateSafeId('cat'),
+                        name,
+                        color: this.newCatColor,
+                        subs: [],
+                        _unsynced: true,
+                    });
+                    this.categories.push(newCat);
+                    this.saveToLocal();
+                    this.newCatName = '';
+                    this.newCatColor = '#0d9488';
+                    this.$nextTick(() => {
+                        if (this.newNote && !this.newNote.category) {
+                            this.newNote.category = newCat.name;
+                        }
+                        this.refreshIcons();
+                    });
+                    await this.persistCategoryToServer(newCat, `Đã thêm khu vực "${name}"!`);
+                    return true;
                 },
                 async deleteCategory(id) {
                     if (!confirm('Xóa thư mục này?')) return;
+                    const target = this.categories.find(c => c.id === id);
+                    const removedName = target ? target.name : '';
                     this.categories = this.categories.filter(c => c.id !== id);
+                    if (this.newNote && this.newNote.category === removedName) {
+                        this.newNote.category = this.categories[0] ? this.categories[0].name : '';
+                        this.newNote.subCategory = '';
+                    }
                     this.saveToLocal();
-                    try { await this.fetchAPI(`/category/${id}`, 'DELETE'); } catch(e) {}
+                    this.$nextTick(() => this.refreshIcons());
+                    if (target && target._unsynced && !this.isUnlocked) {
+                        this.showToast('Đã xóa khu vực cục bộ.', 'success');
+                        return;
+                    }
+                    try {
+                        await this.fetchAPI(`/category/${encodeURIComponent(id)}`, 'DELETE');
+                        this.showToast(`Đã xóa khu vực${removedName ? ` "${removedName}"` : ''}!`, 'success');
+                    } catch (e) {
+                        const errDetail = e && e.message ? e.message : 'Lỗi kết nối máy chủ';
+                        if (target) {
+                            this.categories.push(target);
+                            this.saveToLocal();
+                        }
+                        this.showToast(`Không thể xóa khu vực trên máy chủ: ${errDetail}`, 'error');
+                    }
                 },
                 async addSubCategory(catId, subName) {
-                    if (!subName) return;
-                    const cat = this.categories.find(c => c.id === catId);
-                    if (cat && !cat.subs.includes(subName)) {
-                        cat.subs.push(subName);
-                        this.saveToLocal();
-                        try { await this.fetchAPI('/category', 'POST', cat); } catch(e) {}
+                    const cleaned = (subName || '').trim();
+                    if (!cleaned) {
+                        this.showToast('Vui lòng nhập tên chủ đề con!', 'error');
+                        return false;
                     }
+                    const cat = this.categories.find(c => c.id === catId);
+                    if (!cat) {
+                        this.showToast('Không tìm thấy khu vực!', 'error');
+                        return false;
+                    }
+                    if (!Array.isArray(cat.subs)) cat.subs = [];
+                    if (cat.subs.some(s => s.toLowerCase() === cleaned.toLowerCase())) {
+                        this.showToast('Chủ đề con này đã tồn tại!', 'error');
+                        return false;
+                    }
+                    cat.subs.push(cleaned);
+                    cat._unsynced = true;
+                    this.saveToLocal();
+                    this.$nextTick(() => this.refreshIcons());
+                    await this.persistCategoryToServer(cat, `Đã thêm chủ đề con "${cleaned}"!`);
+                    return true;
                 },
 
                 // Inline quick-add trong modal tạo ghi chú
                 async inlineAddCategory() {
-                    const name = this.inlineNewCatName.trim();
-                    if (!name) return;
-                    if (this.categories.find(c => c.name === name)) {
-                        this.showToast('Khu vực này đã tồn tại!', 'error');
-                        return;
+                    const name = (this.inlineNewCatName || '').trim();
+                    if (!name) {
+                        this.showToast('Vui lòng nhập tên khu vực!', 'error');
+                        return false;
                     }
-                    const newCat = { id: crypto.randomUUID(), name, color: this.inlineNewCatColor, subs: [] };
+                    if (this.categories.some(c => c.name.toLowerCase() === name.toLowerCase())) {
+                        this.showToast('Khu vực này đã tồn tại!', 'error');
+                        return false;
+                    }
+                    const newCat = this.normalizeCategory({
+                        id: this.generateSafeId('cat'),
+                        name,
+                        color: this.inlineNewCatColor,
+                        subs: [],
+                        _unsynced: true,
+                    });
                     this.categories.push(newCat);
                     this.saveToLocal();
-                    this.newNote.category = name;
-                    this.newNote.subCategory = '';
                     this.inlineNewCatName = '';
                     this.inlineNewCatColor = '#0d9488';
                     this.showInlineCatForm = false;
-                    this.showToast(`Đã thêm khu vực "${name}"!`, 'success');
-                    try { await this.fetchAPI('/category', 'POST', newCat); } catch(e) {}
+                    this.$nextTick(() => {
+                        this.newNote.category = newCat.name;
+                        this.newNote.subCategory = '';
+                        this.refreshIcons();
+                    });
+                    await this.persistCategoryToServer(newCat, `Đã thêm khu vực "${name}"!`);
+                    return true;
                 },
                 async inlineAddSub() {
-                    const subName = this.inlineNewSubName.trim();
-                    if (!subName) return;
+                    const subName = (this.inlineNewSubName || '').trim();
+                    if (!subName) {
+                        this.showToast('Vui lòng nhập tên chủ đề con!', 'error');
+                        return false;
+                    }
                     const cat = this.categories.find(c => c.name === this.newNote.category);
                     if (!cat) {
-                        this.showToast('Vui lòng chọn khu vực trước!', 'error');
-                        return;
+                        this.showToast('Vui lòng chọn hoặc tạo khu vực trước!', 'error');
+                        return false;
                     }
-                    if (cat.subs.includes(subName)) {
+                    if (!Array.isArray(cat.subs)) cat.subs = [];
+                    if (cat.subs.some(s => s.toLowerCase() === subName.toLowerCase())) {
                         this.showToast('Chủ đề con này đã tồn tại!', 'error');
-                        return;
+                        return false;
                     }
                     cat.subs.push(subName);
+                    cat._unsynced = true;
                     this.saveToLocal();
-                    this.newNote.subCategory = subName;
                     this.inlineNewSubName = '';
                     this.showInlineSubForm = false;
-                    this.showToast(`Đã thêm chủ đề con "${subName}"!`, 'success');
-                    try { await this.fetchAPI('/category', 'POST', cat); } catch(e) {}
+                    this.$nextTick(() => {
+                        this.newNote.subCategory = subName;
+                        this.refreshIcons();
+                    });
+                    await this.persistCategoryToServer(cat, `Đã thêm chủ đề con "${subName}"!`);
+                    return true;
                 },
                 async deleteSubCategory(catId, subName) {
                     const cat = this.categories.find(c => c.id === catId);
-                    if (cat) {
-                        cat.subs = cat.subs.filter(s => s !== subName);
-                        this.saveToLocal();
-                        try { await this.fetchAPI('/category', 'POST', cat); } catch(e) {}
+                    if (!cat) return;
+                    const prevSubs = Array.isArray(cat.subs) ? [...cat.subs] : [];
+                    cat.subs = prevSubs.filter(s => s !== subName);
+                    if (this.newNote && this.newNote.category === cat.name && this.newNote.subCategory === subName) {
+                        this.newNote.subCategory = cat.subs[0] || '';
                     }
+                    this.saveToLocal();
+                    this.$nextTick(() => this.refreshIcons());
+                    await this.persistCategoryToServer(cat, `Đã xóa chủ đề con "${subName}"!`);
                 },
                 
                 // UI Helpers
@@ -3727,7 +3943,7 @@ body {
                 },
                 getAvailableSubs(catName) {
                     const cat = this.categories.find(c => c.name === catName);
-                    return cat ? cat.subs : [];
+                    return cat && Array.isArray(cat.subs) ? cat.subs : [];
                 },
                 openAddModal() {
                     if(!this.isUnlocked && !this.isAdminLoggedIn) return this.showToast("Vui lòng mở khóa để đăng bài!", "error");
@@ -3786,10 +4002,11 @@ body {
                 },
                 resetNewNote() {
                     const firstCat = this.categories[0];
+                    const firstSubs = (firstCat && Array.isArray(firstCat.subs)) ? firstCat.subs : [];
                     this.newNote = { 
                         title: '', 
                         category: firstCat ? firstCat.name : '', 
-                        subCategory: (firstCat && firstCat.subs.length > 0) ? firstCat.subs[0] : '',
+                        subCategory: firstSubs.length > 0 ? firstSubs[0] : '',
                         content: '', 
                         image: null, 
                         fileUrl: null, 
