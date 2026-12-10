@@ -1,5 +1,5 @@
 ﻿// Laterano Study - Unified Service Worker (Offline Cache & Fresh Data Sync)
-const CACHE_NAME = 'hihi-note-v2.15-neobrutalism';
+const CACHE_NAME = 'hihi-note-v2.16-neobrutalism';
 const CACHE_PREFIX = 'hihi-note-';
 const STATIC_ASSETS = [
   './',
@@ -83,7 +83,10 @@ self.addEventListener('fetch', (event) => {
       .then((response) => {
         if (response && response.status === 200) {
           const clone = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+          const cacheTarget = (event.request.mode === 'navigate' && url.origin === self.location.origin && url.searchParams.has('note'))
+            ? new Request('./index.html')
+            : event.request;
+          caches.open(CACHE_NAME).then((cache) => cache.put(cacheTarget, clone));
         }
         return response;
       })

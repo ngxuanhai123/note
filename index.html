@@ -158,6 +158,22 @@
     fill: #ef4444;  /* Tô kín màu đỏ */
     vertical-align: middle; /* Căn giữa dòng */
 }
+@media (hover: hover) {
+    .note-card-actions.is-active-mode {
+        opacity: 0;
+        transition: opacity 0.15s ease;
+    }
+    .note-card:hover .note-card-actions.is-active-mode,
+    .note-card:focus-within .note-card-actions.is-active-mode,
+    .note-card-actions.is-active-mode.has-copied {
+        opacity: 1;
+    }
+}
+@media (hover: none) {
+    .note-card-actions.is-active-mode {
+        opacity: 1;
+    }
+}
     </style>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1538,19 +1554,35 @@ body {
                         </template>
                         
                         <div class="p-6 flex flex-col flex-1">
-                            <div class="flex justify-between items-start mb-4">
-                                <span class="px-2.5 py-1 bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 text-[9px] font-black uppercase tracking-wider rounded-lg truncate max-w-[70%]" 
+                            <div class="flex justify-between items-start gap-2 mb-4">
+                                <span class="px-2.5 py-1 bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 text-[9px] font-black uppercase tracking-wider rounded-lg truncate min-w-0 max-w-[65%]" 
                                     x-text="note.category + ' › ' + note.subCategory"></span>
                                 
-                                <div class="flex gap-1" :class="viewMode === 'trash' ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 transition-opacity'">
-                                    <template x-if="viewMode === 'active' && isUnlocked">
-                                        <div class="flex gap-1">
-                                            <button @click.stop="editNote(note)" class="p-1.5 hover:bg-blue-50 dark:hover:bg-blue-900/20 text-blue-500 rounded-lg transition-all" title="Chỉnh sửa">
-                                                <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
-                                            </button>
-                                            <button @click.stop="softDeleteNote(note.id)" class="p-1.5 hover:bg-red-50 dark:hover:bg-red-900/20 text-red-500 rounded-lg transition-all" title="Xóa">
-                                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                                            </button>
+                                <div class="note-card-actions flex items-center gap-1 shrink-0" :class="viewMode === 'trash' ? 'opacity-100' : ('is-active-mode' + (copiedNoteId === note.id ? ' has-copied' : ''))">
+                                    <template x-if="viewMode === 'active'">
+                                        <div class="flex items-center gap-1">
+                                            <template x-if="note.isPublic && !note.deletedAt">
+                                                <button type="button"
+                                                    @click.stop="copyNoteShareLink(note)"
+                                                    :data-copied="copiedNoteId === note.id ? '' : null"
+                                                    :aria-label="'Copy link chia sẻ: ' + (note.title || 'Ghi chú')"
+                                                    :title="copiedNoteId === note.id ? 'Đã chép link!' : 'Copy link chia sẻ'"
+                                                    :class="copiedNoteId === note.id ? 'bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400' : 'hover:bg-teal-50 dark:hover:bg-teal-900/20 text-teal-600 dark:text-teal-400'"
+                                                    class="min-w-[28px] min-h-[28px] p-1.5 rounded-lg transition-all flex items-center justify-center">
+                                                    <svg x-show="copiedNoteId !== note.id" class="w-3.5 h-3.5" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17H7A5 5 0 0 1 7 7h2"/><path d="M15 7h2a5 5 0 1 1 0 10h-2"/><line x1="8" x2="16" y1="12" y2="12"/></svg>
+                                                    <svg x-show="copiedNoteId === note.id" x-cloak class="w-3.5 h-3.5" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                                                </button>
+                                            </template>
+                                            <template x-if="isUnlocked">
+                                                <div class="flex gap-1">
+                                                    <button type="button" @click.stop="editNote(note)" class="min-w-[28px] min-h-[28px] p-1.5 hover:bg-blue-50 dark:hover:bg-blue-900/20 text-blue-500 rounded-lg transition-all flex items-center justify-center" title="Chỉnh sửa">
+                                                        <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+                                                    </button>
+                                                    <button type="button" @click.stop="softDeleteNote(note.id)" class="min-w-[28px] min-h-[28px] p-1.5 hover:bg-red-50 dark:hover:bg-red-900/20 text-red-500 rounded-lg transition-all flex items-center justify-center" title="Xóa">
+                                                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                                    </button>
+                                                </div>
+                                            </template>
                                         </div>
                                     </template>
                                     <template x-if="viewMode === 'trash'">
@@ -1627,31 +1659,46 @@ body {
              x-transition:enter-end="opacity-100 translate-y-0 scale-100"
              class="bg-white dark:bg-[#0f172a] w-full max-w-6xl h-[92vh] max-h-[92dvh] sm:h-[90vh] sm:max-h-[90dvh] rounded-[1.75rem] sm:rounded-[2.5rem] shadow-2xl flex flex-col overflow-hidden relative border border-slate-200 dark:border-slate-800">
             
-            <div class="relative flex-shrink-0 z-10 p-4 sm:px-6 flex justify-between items-center bg-white dark:bg-[#0f172a] border-b border-slate-100 dark:border-slate-800">
-                <button type="button" @click="showReadModal = false" class="p-2.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-full transition-colors flex items-center gap-2">
+            <div class="relative flex-shrink-0 z-10 p-4 sm:px-6 flex justify-between items-center gap-2 bg-white dark:bg-[#0f172a] border-b border-slate-100 dark:border-slate-800">
+                <button type="button" @click="showReadModal = false" class="p-2.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-full transition-colors flex items-center gap-2 shrink-0">
                     <i data-lucide="x" class="w-5 h-5 text-slate-600 dark:text-slate-300"></i>
                     <span class="text-xs font-bold text-slate-500 dark:text-slate-400 pr-2 hidden sm:inline">Đóng</span>
                 </button>
-                <template x-if="isUnlocked && selectedNote && viewMode === 'active'">
-                     <div class="flex gap-2">
-                        <button type="button" @click="editNote(selectedNote); showReadModal=false" class="flex items-center gap-2 px-4 py-2 bg-blue-50 hover:bg-blue-100 text-blue-600 rounded-full font-bold text-xs transition-colors shadow-sm border border-blue-100">
+                <div class="flex items-center gap-2 flex-wrap justify-end">
+                    <span role="status" class="sr-only" x-text="copyLiveAnnouncement"></span>
+                    <template x-if="selectedNote && selectedNote.isPublic && !selectedNote.deletedAt && viewMode === 'active'">
+                        <button type="button"
+                            id="modal-copy-link-btn"
+                            @click="copyNoteShareLink(selectedNote)"
+                            :data-copied="copiedNoteId === selectedNote.id ? '' : null"
+                            :class="copiedNoteId === selectedNote.id
+                                ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800'
+                                : 'bg-teal-50 hover:bg-teal-100 text-teal-700 border-teal-200 dark:bg-teal-950/40 dark:text-teal-300 dark:border-teal-800'"
+                            class="min-h-[36px] flex items-center gap-2 px-4 py-2 rounded-full font-bold text-xs transition-colors shadow-sm border cursor-pointer">
+                            <svg x-show="copiedNoteId !== selectedNote.id" class="w-4 h-4 shrink-0" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17H7A5 5 0 0 1 7 7h2"/><path d="M15 7h2a5 5 0 1 1 0 10h-2"/><line x1="8" x2="16" y1="12" y2="12"/></svg>
+                            <svg x-show="copiedNoteId === selectedNote.id" x-cloak class="w-4 h-4 shrink-0" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                            <span x-text="copiedNoteId === selectedNote.id ? 'Đã chép link' : 'Copy link'"></span>
+                        </button>
+                    </template>
+                    <template x-if="isUnlocked && selectedNote && viewMode === 'active'">
+                        <button type="button" @click="editNote(selectedNote); showReadModal=false" class="min-h-[36px] flex items-center gap-2 px-4 py-2 bg-blue-50 hover:bg-blue-100 text-blue-600 rounded-full font-bold text-xs transition-colors shadow-sm border border-blue-100">
                             <i data-lucide="edit-3" class="w-4 h-4"></i>
                             <span>Chỉnh sửa</span>
                         </button>
-                    </div>
-                </template>
-                <template x-if="selectedNote && viewMode === 'trash'">
-                     <div class="flex gap-2">
-                        <button type="button" @click="restoreNote(selectedNote.id); showReadModal=false" class="flex items-center gap-2 px-4 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-600 rounded-full font-bold text-xs transition-colors shadow-sm border border-emerald-100">
-                            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
-                            <span>Khôi phục ghi chú</span>
-                        </button>
-                        <button type="button" @click="hardDeleteNote(selectedNote.id); showReadModal=false" class="flex items-center gap-2 px-4 py-2 bg-red-50 hover:bg-red-100 text-red-600 rounded-full font-bold text-xs transition-colors shadow-sm border border-red-100">
-                            <i data-lucide="x-circle" class="w-4 h-4"></i>
-                            <span>Xóa vĩnh viễn</span>
-                        </button>
-                    </div>
-                </template>
+                    </template>
+                    <template x-if="selectedNote && viewMode === 'trash'">
+                        <div class="flex gap-2">
+                            <button type="button" @click="restoreNote(selectedNote.id); showReadModal=false" class="min-h-[36px] flex items-center gap-2 px-4 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-600 rounded-full font-bold text-xs transition-colors shadow-sm border border-emerald-100">
+                                <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                                <span>Khôi phục ghi chú</span>
+                            </button>
+                            <button type="button" @click="hardDeleteNote(selectedNote.id); showReadModal=false" class="min-h-[36px] flex items-center gap-2 px-4 py-2 bg-red-50 hover:bg-red-100 text-red-600 rounded-full font-bold text-xs transition-colors shadow-sm border border-red-100">
+                                <i data-lucide="x-circle" class="w-4 h-4"></i>
+                                <span>Xóa vĩnh viễn</span>
+                            </button>
+                        </div>
+                    </template>
+                </div>
             </div>
 
             <div class="overflow-y-auto flex-1 h-full scroll-smooth bg-white dark:bg-[#0f172a]" id="reader-content">
@@ -2652,6 +2699,12 @@ body {
                 showReadModal: false,
                 showReaderPreview: true,
                 selectedNote: null,
+                pendingShareNoteId: null,
+                copiedNoteId: null,
+                copyLiveAnnouncement: '',
+                _lastCopyLiveAnnouncement: '',
+                _copyFeedbackTimer: null,
+                _shareNotFoundHandled: false,
 
                 searchQuery: '',
                 activeCategory: '',
@@ -2745,7 +2798,11 @@ body {
                         }
                         this.refreshIcons();
                     });
+                    this.pendingShareNoteId = this.getSharedNoteIdFromUrl();
                     this.loadLocalData();
+                    if (this.pendingShareNoteId) {
+                        this.tryOpenSharedNote({ fromServer: false });
+                    }
                     let canSuaDoi = false; 
 
                     this.notes = this.notes.map(n => {
@@ -2783,8 +2840,27 @@ body {
                     this.$watch('activeSubCategory', () => this.currentPage = 1);
                     this.$watch('currentPage', (val) => this.currentPageInput = val);
                     
+                    this.$watch('showReadModal', (isOpen) => {
+                        if (!isOpen) {
+                            this.clearSharedNoteFromUrl();
+                        }
+                    });
+                    window.addEventListener('popstate', () => {
+                        const sharedId = this.getSharedNoteIdFromUrl();
+                        if (sharedId) {
+                            this.pendingShareNoteId = sharedId;
+                            this.tryOpenSharedNote({ fromServer: this.syncStatus === 'synced' });
+                        } else if (this.showReadModal) {
+                            this.showReadModal = false;
+                        }
+                    });
                     this.refreshIcons();
-                    this.syncDataFromServer().then(() => this.cleanupTrash());
+                    this.syncDataFromServer().then(() => {
+                        this.cleanupTrash();
+                        if (this.pendingShareNoteId) {
+                            this.tryOpenSharedNote({ fromServer: this.syncStatus === 'synced' });
+                        }
+                    });
                 },
 
                 // --- PAGINATION HELPERS ---
@@ -2866,11 +2942,147 @@ body {
                     return this.notes.filter(n => n.deletedAt).length;
                 },
 
-                openReadModal(note) {
-                    if (!note.isPublic && !this.isUnlocked) return;
+                getSharedNoteIdFromUrl() {
+                    try {
+                        const params = new URLSearchParams(window.location.search);
+                        const raw = params.get('note');
+                        return raw && raw.trim() ? raw.trim() : null;
+                    } catch (_) {
+                        return null;
+                    }
+                },
+
+                getNoteShareUrl(note) {
+                    if (!note || note.id === undefined || note.id === null) return '';
+                    const url = new URL(window.location.href);
+                    url.searchParams.set('note', String(note.id));
+                    url.hash = '';
+                    return url.toString();
+                },
+
+                clearSharedNoteFromUrl() {
+                    try {
+                        const url = new URL(window.location.href);
+                        if (!url.searchParams.has('note')) return;
+                        url.searchParams.delete('note');
+                        window.history.replaceState({}, '', url.toString());
+                    } catch (_) {}
+                },
+
+                tryOpenSharedNote({ fromServer = false } = {}) {
+                    const targetId = this.pendingShareNoteId;
+                    if (!targetId) return false;
+
+                    const match = this.notes.find(n => n && String(n.id) === String(targetId) && !n.deletedAt);
+                    if (match && (match.isPublic === true || this.isUnlocked)) {
+                        this.openReadModal(match, { skipUrlSync: true });
+                        if (fromServer) {
+                            this.pendingShareNoteId = null;
+                        }
+                        this._shareNotFoundHandled = false;
+                        return true;
+                    }
+
+                    if (fromServer) {
+                        if (this.selectedNote && String(this.selectedNote.id) === String(targetId)) {
+                            this.showReadModal = false;
+                            this.selectedNote = null;
+                        }
+                        this.pendingShareNoteId = null;
+                        if (!this._shareNotFoundHandled) {
+                            this._shareNotFoundHandled = true;
+                            this.showToast('Ghi chú không tồn tại, đã bị xóa hoặc đang ở chế độ riêng tư.', 'error');
+                        }
+                        this.clearSharedNoteFromUrl();
+                    }
+                    return false;
+                },
+
+                legacyCopyText(text) {
+                    const previousFocus = document.activeElement;
+                    const field = Object.assign(document.createElement('textarea'), { value: text });
+                    field.setAttribute('readonly', '');
+                    field.style.cssText = 'position:fixed;inset-block-start:0;opacity:0';
+                    document.body.append(field);
+                    field.select();
+                    try {
+                        return document.execCommand('copy');
+                    } catch (_) {
+                        return false;
+                    } finally {
+                        field.remove();
+                        if (previousFocus && typeof previousFocus.focus === 'function') {
+                            try { previousFocus.focus({ preventScroll: true }); } catch (_) {}
+                        }
+                    }
+                },
+
+                async copyNoteShareLink(note) {
+                    if (!note || !note.isPublic || note.deletedAt) {
+                        this.showToast('Chỉ hỗ trợ tạo link chia sẻ cho ghi chú Công khai!', 'error');
+                        return false;
+                    }
+                    const shareUrl = this.getNoteShareUrl(note);
+                    if (!shareUrl) return false;
+
+                    let copied = false;
+                    try {
+                        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                            await navigator.clipboard.writeText(shareUrl);
+                            copied = true;
+                        }
+                    } catch (_) {}
+
+                    if (!copied) {
+                        copied = this.legacyCopyText(shareUrl);
+                    }
+
+                    if (!copied) {
+                        this.showToast('Không thể sao chép tự động, vui lòng copy từ thanh địa chỉ.', 'error');
+                        return false;
+                    }
+
+                    if (this._copyFeedbackTimer) {
+                        clearTimeout(this._copyFeedbackTimer);
+                        this._copyFeedbackTimer = null;
+                    }
+                    this.copiedNoteId = note.id;
+                    let liveMsg = 'Đã chép link chia sẻ';
+                    if (liveMsg === this._lastCopyLiveAnnouncement) liveMsg += '\u00A0';
+                    this._lastCopyLiveAnnouncement = liveMsg;
+                    this.copyLiveAnnouncement = '';
+                    requestAnimationFrame(() => {
+                        this.copyLiveAnnouncement = liveMsg;
+                    });
+                    this._copyFeedbackTimer = setTimeout(() => {
+                        if (this.copiedNoteId === note.id) {
+                            this.copiedNoteId = null;
+                        }
+                        this.copyLiveAnnouncement = '';
+                        this._copyFeedbackTimer = null;
+                    }, 2000);
+
+                    this.showToast('Đã sao chép link chia sẻ ghi chú!');
+                    return true;
+                },
+
+                openReadModal(note, opts = {}) {
+                    if (!note || (!note.isPublic && !this.isUnlocked)) return;
                     this.selectedNote = note;
                     this.showReaderPreview = true;
                     this.showReadModal = true;
+                    if (!opts.skipUrlSync) {
+                        try {
+                            if (note.isPublic && !note.deletedAt) {
+                                const shareUrl = this.getNoteShareUrl(note);
+                                if (shareUrl && window.location.href !== shareUrl) {
+                                    window.history.pushState({ noteId: String(note.id) }, '', shareUrl);
+                                }
+                            } else {
+                                this.clearSharedNoteFromUrl();
+                            }
+                        } catch (_) {}
+                    }
                     this.refreshIcons();
                 },
 
@@ -3438,6 +3650,9 @@ body {
                             this.syncStatus = 'synced';
                             this.syncStatusText = 'Đã đồng bộ';
                             this.imgServerStatus = 'online'; 
+                            if (this.pendingShareNoteId) {
+                                this.tryOpenSharedNote({ fromServer: true });
+                            }
                         }
                     } catch (e) {
                         this.syncStatus = 'error';

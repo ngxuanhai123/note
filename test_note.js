@@ -410,6 +410,157 @@ async function runTests() {
     recordResult('9. Modal z-index vượt trên thanh tiêu đề & header không chồng lấp', false, e.message);
   }
 
+  // Test 10: Tính năng Share link (?note=<id>), Copy link & bảo vệ ghi chú riêng tư
+  try {
+    const vm = require('vm');
+    const html = fs.readFileSync(indexPath, 'utf8');
+    const swSrc = fs.readFileSync(swPath, 'utf8');
+
+    const scriptRegex = /<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi;
+    let m;
+    let appScript = '';
+    while ((m = scriptRegex.exec(html)) !== null) {
+      if (m[1].includes('function appData()')) {
+        appScript = m[1];
+        break;
+      }
+    }
+    if (!appScript) throw new Error('Không tìm thấy script chứa appData()');
+
+    const store = new Map();
+    const clipboardWrites = [];
+    const historyOps = [];
+    let currentHref = 'https://ngxuanhai123.github.io/note/?note=pub_1';
+    const docEl = { classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, style: { setProperty() {} } };
+
+    const locationMock = {
+      get href() { return currentHref; },
+      get search() { return new URL(currentHref).search; },
+      reload() {}
+    };
+
+    const sandbox = {
+      console,
+      URL,
+      URLSearchParams,
+      Date,
+      Math,
+      JSON,
+      setTimeout,
+      clearTimeout,
+      requestAnimationFrame: (fn) => fn(),
+      confirm: () => true,
+      alert: () => {},
+      crypto: { randomUUID: () => 'id-' + Math.random().toString(36).slice(2, 8) },
+      localStorage: {
+        getItem: (k) => (store.has(k) ? store.get(k) : null),
+        setItem: (k, v) => store.set(k, String(v)),
+        removeItem: (k) => store.delete(k),
+      },
+      marked: { use() {}, parse: (s) => s, Renderer: function () {} },
+      DOMPurify: { sanitize: (s) => s },
+      lucide: { createIcons() {} },
+      navigator: {
+        clipboard: {
+          async writeText(txt) { clipboardWrites.push(txt); }
+        }
+      },
+      document: {
+        activeElement: null,
+        body: { append() {} },
+        documentElement: docEl,
+        getElementById: () => null,
+        createElement: () => ({ value: '', style: {}, setAttribute() {}, select() {}, remove() {} }),
+        execCommand: () => false,
+        addEventListener() {},
+      },
+      window: {
+        addEventListener() {},
+        location: locationMock,
+        matchMedia: () => ({ matches: false }),
+        history: {
+          pushState(_state, _title, url) { currentHref = url; historyOps.push(['push', url]); },
+          replaceState(_state, _title, url) { currentHref = url; historyOps.push(['replace', url]); }
+        }
+      },
+      fetch: async () => ({ ok: true, json: async () => ({}) }),
+    };
+    sandbox.window.window = sandbox.window;
+    sandbox.globalThis = sandbox;
+    vm.createContext(sandbox);
+    vm.runInContext(appScript, sandbox);
+
+    const app = sandbox.appData();
+    const toasts = [];
+    app.showToast = (msg, type = 'success') => toasts.push({ msg, type });
+    app.refreshIcons = () => {};
+    app.notes = [
+      { id: 'pub_1', title: 'Ghi chú công khai', isPublic: true, deletedAt: null },
+      { id: 'priv_1', title: 'Ghi chú riêng tư', isPublic: false, deletedAt: null },
+      { id: 'trash_1', title: 'Trong thùng rác', isPublic: true, deletedAt: '2026-01-01T00:00:00Z' }
+    ];
+
+    // 10a. Parse & mở ghi chú công khai từ ?note=pub_1
+    app.pendingShareNoteId = app.getSharedNoteIdFromUrl();
+    const openedPublic = app.tryOpenSharedNote({ fromServer: true });
+    const modalOpenedOk = openedPublic === true && app.showReadModal === true && app.selectedNote?.id === 'pub_1' && app.pendingShareNoteId === null;
+
+    // 10b. Đóng modal -> xóa ?note khỏi URL qua replaceState
+    app.showReadModal = false;
+    app.clearSharedNoteFromUrl();
+    const urlClearedOnClose = !new URL(currentHref).searchParams.has('note');
+
+    // 10c. Mở ghi chú thường từ thẻ -> đẩy ?note=pub_1 lên URL
+    app.openReadModal(app.notes[0]);
+    const urlPushedOnCardClick = currentHref === 'https://ngxuanhai123.github.io/note/?note=pub_1';
+
+    // 10d. Copy link thành công cho note công khai, từ chối note riêng tư & thùng rác
+    const copyPubOk = await app.copyNoteShareLink(app.notes[0]);
+    const copyPrivRejected = await app.copyNoteShareLink(app.notes[1]);
+    const copyTrashRejected = await app.copyNoteShareLink(app.notes[2]);
+    const copyBehaviorOk =
+      copyPubOk === true &&
+      copyPrivRejected === false &&
+      copyTrashRejected === false &&
+      clipboardWrites.length === 1 &&
+      clipboardWrites[0] === 'https://ngxuanhai123.github.io/note/?note=pub_1' &&
+      app.copiedNoteId === 'pub_1' &&
+      toasts.some(t => t.type === 'error' && t.msg.includes('Công khai'));
+
+    // 10e. Truy cập ?note=priv_1 khi chưa mở khóa -> từ chối, không mở modal, dọn URL & báo lỗi
+    app.showReadModal = false;
+    app.selectedNote = null;
+    app.isUnlocked = false;
+    currentHref = 'https://ngxuanhai123.github.io/note/?note=priv_1';
+    app.pendingShareNoteId = app.getSharedNoteIdFromUrl();
+    const openedPriv = app.tryOpenSharedNote({ fromServer: true });
+    const privShareBlocked =
+      openedPriv === false &&
+      app.showReadModal === false &&
+      app.selectedNote === null &&
+      !new URL(currentHref).searchParams.has('note') &&
+      toasts.some(t => t.type === 'error' && t.msg.includes('riêng tư'));
+
+    // 10f. Kiểm tra markup nút Copy link, ARIA status, SW v2.16
+    const uiAndSwOk =
+      html.includes('id="modal-copy-link-btn"') &&
+      html.includes('role="status"') &&
+      html.includes('note-card-actions') &&
+      html.includes('@media (hover: none)') &&
+      swSrc.includes('hihi-note-v2.16-neobrutalism');
+
+    if (app._copyFeedbackTimer) clearTimeout(app._copyFeedbackTimer);
+
+    const passed = modalOpenedOk && urlClearedOnClose && urlPushedOnCardClick && copyBehaviorOk && privShareBlocked && uiAndSwOk;
+    recordResult(
+      '10. Share link (?note=<id>), Copy link & bảo vệ ghi chú riêng tư',
+      passed,
+      `open=${modalOpenedOk}, urlClear=${urlClearedOnClose}, urlPush=${urlPushedOnCardClick}, copy=${copyBehaviorOk}, privBlocked=${privShareBlocked}, uiSw=${uiAndSwOk}`
+    );
+  } catch (e) {
+    recordResult('10. Share link (?note=<id>), Copy link & bảo vệ ghi chú riêng tư', false, e.message);
+  }
+
   const passedCount = results.filter(r => r.passed).length;
   console.log('\n====================================================');
   console.log(`📊 KẾT QUẢ KIỂM THỬ: ${passedCount}/${results.length} bài test vượt qua`);
